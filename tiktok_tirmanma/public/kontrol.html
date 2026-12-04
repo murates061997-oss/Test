@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tırmanma — Kontrol Paneli</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #10231a; color: #fff; }
+  header { padding: 12px 16px; background: #173826; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  .nokta { width: 12px; height: 12px; border-radius: 50%; display: inline-block; background: #ff5d5d; }
+  .nokta.ok { background: #3bd16f; } .nokta.bek { background: #ffd23f; }
+  main { padding: 14px; max-width: 760px; margin: auto; }
+  #zipla { width: 100%; height: 34vh; min-height: 180px; font-size: 54px; font-weight: 900; border: 0; border-radius: 28px;
+    background: linear-gradient(#4ee07a, #23a34a); color: #fff; box-shadow: 0 10px 0 #16692f; touch-action: manipulation; user-select: none; }
+  #zipla:active { transform: translateY(8px); box-shadow: 0 2px 0 #16692f; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; margin: 22px 0 8px; }
+  .izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  button.k { padding: 12px 8px; border-radius: 14px; border: 0; font-size: 15px; font-weight: 700; color: #fff; background: #2b4a3a; cursor: pointer; }
+  button.k:active { filter: brightness(1.3); }
+  button.geri { background: #7a2633; } button.ileri { background: #1f6b3a; } button.kalkan { background: #1f4f7a; }
+  button.dondur { background: #2a6a7a; } button.basa { background: #7a1f5c; } button.uyari { background: #8a5a12; }
+  .satir { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=number] { width: 110px; padding: 10px; border-radius: 10px; border: 0; font-size: 16px; }
+  #log { background: #0a1710; border-radius: 12px; padding: 10px; font-family: Consolas, monospace; font-size: 13px; max-height: 240px; overflow: auto; }
+  #log div { padding: 2px 0; border-bottom: 1px solid #1c3326; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌲 500 Blok Tırmanma — Kontrol</h1>
+  <span><span id="wsN" class="nokta"></span> Sunucu</span>
+  <span><span id="ttN" class="nokta"></span> <span id="ttY">TikTok</span></span>
+</header>
+<main>
+  <button id="zipla">⬆ ZIPLA</button>
+  <p><small>Bilgisayarda bu sayfa açıkken <b>SPACE</b> veya <b>↑</b> tuşu da zıplatır.</small></p>
+
+  <h2>Oyun</h2>
+  <div class="satir">
+    <button class="k" id="oto">🤖 Otomatik tırmanma: AÇ/KAPA</button>
+    <button class="k" data-komut="ses">🔊 Ses AÇ/KAPA</button>
+    <button class="k" data-komut="kalkanSifirla">🛡 Kalkanı sil</button>
+    <button class="k" data-komut="dondurSifirla">❄ Donmayı kaldır</button>
+  </div>
+  <div class="satir" style="margin-top:8px">
+    <input type="number" id="gitN" min="0" max="5000" value="0">
+    <button class="k" id="git">Bu bloğa ışınla</button>
+    <button class="k uyari" id="turSifirla">↺ Turu sıfırla</button>
+    <button class="k uyari" id="hepsi">🗑 Her şeyi sıfırla (skorlar dahil)</button>
+  </div>
+
+  <h2>Test hediyeleri <small>(yayında görünür!)</small></h2>
+  <div class="izgara" id="hediyeler"></div>
+  <div class="izgara" style="margin-top:8px">
+    <button class="k ileri" id="tBegeni">❤️ Beğeni testi</button>
+    <button class="k ileri" id="tTakip">➕ Takip testi</button>
+    <button class="k ileri" id="tPaylas">↗ Paylaşım testi</button>
+  </div>
+
+  <h2>Gelen olaylar <small>(hediye adlarını config.json'a buradan yazabilirsiniz)</small></h2>
+  <div id="log"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let ws, cfg = null;
+const TEST = ['ayse_42', 'mehmet.k', 'zeynepp', 'trollkral', 'ali_veli', 'canan'];
+const tk = () => { const a = TEST[Math.floor(Math.random() * TEST.length)]; return { id: a, ad: a, takmaAd: a, avatar: '' }; };
+const gonder = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+const komut = (k, deger) => gonder({ type: 'komut', komut: k, deger });
+function log(t) {
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString() + '  ' + t;
+  $('#log').prepend(d);
+  while ($('#log').children.length > 80) $('#log').lastChild.remove();
+}
+function baglan() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onopen = () => $('#wsN').className = 'nokta ok';
+  ws.onclose = () => { $('#wsN').className = 'nokta'; setTimeout(baglan, 2000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'durum') {
+      $('#ttN').className = 'nokta ' + (m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '');
+      $('#ttY').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok (test modu)';
+    } else if (m.type === 'hediye') {
+      log(`${m.test ? '[TEST] ' : ''}🎁 ${m.kullanici?.ad} → "${m.hediye?.ad}" (id ${m.hediye?.id}, ${m.hediye?.coin} coin) x${m.adet}`);
+    } else if (m.type === 'takip') log(`➕ ${m.kullanici?.ad} takip etti`);
+    else if (m.type === 'paylasim') log(`↗ ${m.kullanici?.ad} paylaştı`);
+  };
+}
+async function yukle() {
+  cfg = await (await fetch('/config', { cache: 'no-store' })).json();
+  const kutu = $('#hediyeler');
+  const etiket = { geri: (n) => `-${n}`, ileri: (n) => `+${n}`, kalkan: (n) => `🛡${n}`, dondur: (n) => `❄${n}s`, basa: () => 'BAŞA' };
+  for (const h of cfg.hediyeler) {
+    const b = document.createElement('button');
+    b.className = 'k ' + h.tip;
+    b.textContent = `${h.emoji || '🎁'} ${h.gosterim || h.ad}  ${(etiket[h.tip] || (() => ''))(h.miktar)}`;
+    b.onclick = () => gonder({ type: 'hediye', kullanici: tk(), hediye: { ad: h.ad, id: h.id || 0, coin: 1 }, adet: 1 });
+    kutu.append(b);
+  }
+  document.title = `${cfg.blokSayisi} Blok Tırmanma — Kontrol`;
+}
+const zb = $('#zipla');
+zb.addEventListener('pointerdown', (e) => { e.preventDefault(); komut('zipla'); if (navigator.vibrate) navigator.vibrate(15); });
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) komut('zipla'); }
+});
+$('#oto').onclick = () => komut('oto');
+document.querySelectorAll('[data-komut]').forEach((b) => b.onclick = () => komut(b.dataset.komut));
+$('#git').onclick = () => komut('git', Number($('#gitN').value));
+$('#turSifirla').onclick = () => confirm('Tur sıfırlansın mı? Karakter en başa döner.') && komut('turSifirla');
+$('#hepsi').onclick = () => confirm('Her şey (skor tabloları dahil) sıfırlansın mı?') && komut('hepsiniSifirla');
+$('#tBegeni').onclick = () => gonder({ type: 'begeni', kullanici: tk(), adet: cfg?.begeni?.her || 100 });
+$('#tTakip').onclick = () => gonder({ type: 'takip', kullanici: tk() });
+$('#tPaylas').onclick = () => gonder({ type: 'paylasim', kullanici: tk() });
+yukle(); baglan();
+</script>
+</body>
+</html>

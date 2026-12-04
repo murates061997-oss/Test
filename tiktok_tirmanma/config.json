@@ -1,0 +1,34 @@
+{
+  "kullaniciAdi": "",
+  "port": 3000,
+  "signApiKey": "",
+
+  "blokSayisi": 500,
+
+  "oyun": {
+    "kazanmaSonrasiSn": 12,
+    "otomatikAralikSn": 1.0,
+    "checkpointAraligi": 0,
+    "maxKalkan": 10,
+    "maxDondurmaSn": 60
+  },
+
+  "hediyeler": [
+    { "ad": "Rose",                "gosterim": "Gül",         "emoji": "🌹", "tip": "geri",   "miktar": 1 },
+    { "ad": "TikTok",              "gosterim": "TikTok",      "emoji": "🎵", "tip": "ileri",  "miktar": 1 },
+    { "ad": "Finger Heart",        "gosterim": "Parmak Kalp", "emoji": "💕", "tip": "geri",   "miktar": 5 },
+    { "ad": "Heart Me",            "gosterim": "Heart Me",    "emoji": "💗", "tip": "kalkan", "miktar": 1 },
+    { "ad": "Ice Cream Cone",      "gosterim": "Dondurma",    "emoji": "🍦", "tip": "dondur", "miktar": 5 },
+    { "ad": "Friendship Necklace", "gosterim": "Kolye",       "emoji": "📿", "tip": "ileri",  "miktar": 10 },
+    { "ad": "Perfume",             "gosterim": "Parfüm",      "emoji": "🧴", "tip": "geri",   "miktar": 20 },
+    { "ad": "Doughnut",            "gosterim": "Donut",       "emoji": "🍩", "tip": "geri",   "miktar": 30 },
+    { "ad": "Hand Hearts",         "gosterim": "Kalp Eller",  "emoji": "💖", "tip": "geri",   "miktar": 100 },
+    { "ad": "Galaxy",              "gosterim": "Galaksi",     "emoji": "🌌", "tip": "basa",   "miktar": 0 }
+  ],
+
+  "bilinmeyenHediye": { "tip": "geri", "coinBasina": 1, "max": 50 },
+
+  "begeni":   { "her": 100, "tip": "ileri", "miktar": 1 },
+  "takip":    { "tip": "ileri", "miktar": 1 },
+  "paylasim": { "tip": "ileri", "miktar": 2 }
+}
