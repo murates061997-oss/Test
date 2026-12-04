@@ -31,7 +31,16 @@ Yeşil, ağaçlık bir ormandan başlayıp gökyüzüne kadar çıkan **500 kare
 2. **Önce TikTok'ta yayını açın.** Program yayın açılınca otomatik bağlanır (açık değilse 30 sn'de bir tekrar dener).
 3. Siyah pencerede `✅ Bağlandı!` yazısını görünce hazırsınız. O pencereyi **kapatmayın**.
 
-## 3) Oyunu yayına ekleme
+## ⭐ Bilgisayardan oynama (önerilen)
+
+1. `BASLAT.bat`'a çift tıklayın → birkaç saniye sonra oyun **ayrı, dikey bir pencerede** kendiliğinden açılır.
+2. OBS'de **Pencere Yakalama** (TikTok LIVE Studio'da *Pencere Yakalama / Window Capture*) ekleyip **"[msedge.exe]: 500 Blok Tırmanma"** penceresini seçin.
+3. Oyun penceresine bir kez tıklayın, sonra **SPACE** (ya da ↑ / W) ile zıplayın.
+   ⚠ Zıplamak için oyun penceresi seçili (en önde) olmalı. OBS'ye veya başka pencereye tıklarsanız tekrar oyun penceresine tıklayın.
+
+Pencere kapanırsa tekrar açmak için tarayıcıda `http://localhost:3000/` adresini açabilirsiniz.
+
+## 3) Oyunu yayına ekleme (diğer yöntemler)
 
 Oyun ekranı dikey: **1080 × 1920**.
 
