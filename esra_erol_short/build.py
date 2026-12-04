@@ -33,11 +33,14 @@ HOT = {"ESRA", "EROL", "EROL'UN", "35", "19", "4", "6", "ENES'E", "ENES", "ENES,
        "GÜLŞAH'I", "GÜLŞAH", "GÜLTEN", "OTOGARDA", "KAÇTI.", "CANLI", "EVLENECEĞİNİ", "KARŞI", "TANSİYON", "YORUMLARA"}
 
 # (ham saniye, görsel, temsili mi)
-SCENES = [(0.0, "studio2", False), (4.0, "couple2", True), (8.8, "phone", True), (16.3, "otogar", False),
-          (19.5, "otogar2", False), (22.5, "studio", True), (26.9, "rings", True), (30.2, "kids", True),
-          (37.6, "studio2", False), (41.0, "studio", True), (44.0, "couple2", True)]
+# (ham saniye, görsel, temsili mi, yerleşim) yerleşim: cover = alanı doldur, fit = genişliğe sığdır, card = çerçeveli dikey kart
+SCENES = [(0.0, "tv_kolaj", False, "fit"), (4.0, "tv_odatv_cift", False, "wide"), (8.8, "tv_esra", False, "card"),
+          (10.6, "tv_gulten", False, "card"), (16.3, "otogar", False, "cover"), (19.5, "tv_atv_cift", False, "wide"),
+          (22.5, "tv_enes", False, "cover"), (26.9, "rings", True, "cover"), (28.2, "tv_cift_el", False, "cover"),
+          (31.0, "tv_gulten", False, "card"), (33.4, "kids", True, "cover"), (37.6, "tv_atv_cift", False, "wide"),
+          (41.0, "tv_odatv_cift", False, "wide"), (44.0, "tv_cift_el", False, "cover")]
 
-CREDITS = "Görseller: Wikimedia Commons (CC BY / CC BY-SA / CC0), ayrıntılar CREDITS.md"
+CREDITS = "Görüntüler: ATV / Esra Erol'da, OdaTV · Temsili görseller: Wikimedia Commons"
 
 _f = {}
 def font(w, s):
@@ -168,27 +171,51 @@ def save_wav(path, x):
 
 # ------------------------------------------------------------------ görseller
 class Shot:
-    def __init__(self, key):
+    def __init__(self, key, mode):
+        self.mode = mode
         src = Image.open(os.path.join(HERE, 'img', key + '.jpg')).convert('RGB')
         s = max(W / src.width, H / src.height)
         bg = src.resize((int(src.width * s) + 2, int(src.height * s) + 2), Image.BILINEAR)
         bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
         bg = bg.filter(ImageFilter.GaussianBlur(40))
         self.bg = Image.blend(bg, Image.new('RGB', (W, H), (8, 8, 16)), 0.55)
-        # ön plan: alanı kaplayacak şekilde, Ken Burns için %12 pay
-        s = max(W / src.width, IMG_H / src.height) * 1.12
+        # alan içi arka plan (fit/card için): bulanık, hafif karartılmış
+        ab = bg.crop((0, (H - IMG_H) // 2, W, (H - IMG_H) // 2 + IMG_H))
+        self.area = Image.blend(ab, Image.new('RGB', (W, IMG_H), (8, 8, 16)), 0.35)
+        if mode == 'cover':
+            s = max(W / src.width, IMG_H / src.height) * 1.12
+        elif mode == 'fit':
+            s = W / src.width * 1.08
+        elif mode == 'wide':  # 16:9 kareler: yüksekliği büyüt, kenarlardan kırp
+            s = 880 / src.height * 1.08
+        else:  # card
+            s = 820 / src.height
         self.fg = src.resize((int(src.width * s), int(src.height * s)), Image.LANCZOS)
 
     def frame(self, p, seed):
         """p: sahne içi ilerleme 0..1"""
-        # z: 1.0 (tüm pay kullanılır) .. 1.12 (en yakın); kırpma kutusu fg koordinatında
-        z = 1.12 - 0.10 * p if seed % 2 else 1.0 + 0.10 * p
-        boxw, boxh = W * 1.12 / z, IMG_H * 1.12 / z
-        boxw, boxh = min(boxw, self.fg.width), min(boxh, self.fg.height)
-        dx = (self.fg.width - boxw) * (0.3 + 0.4 * p if seed % 3 else 0.7 - 0.4 * p)
-        dy = (self.fg.height - boxh) * 0.5
-        crop = self.fg.crop((int(dx), int(dy), int(dx + boxw), int(dy + boxh))).resize((W, IMG_H), Image.BILINEAR)
-        return crop
+        if self.mode == 'cover':
+            z = 1.12 - 0.10 * p if seed % 2 else 1.0 + 0.10 * p
+            boxw, boxh = min(W * 1.12 / z, self.fg.width), min(IMG_H * 1.12 / z, self.fg.height)
+            dx = (self.fg.width - boxw) * (0.3 + 0.4 * p if seed % 3 else 0.7 - 0.4 * p)
+            dy = (self.fg.height - boxh) * 0.5
+            return self.fg.crop((int(dx), int(dy), int(dx + boxw), int(dy + boxh))).resize((W, IMG_H), Image.BILINEAR)
+        out = self.area.copy()
+        z = 1.0 + 0.06 * p if seed % 2 else 1.06 - 0.06 * p
+        if self.mode in ('fit', 'wide'):
+            # genişlik W*1.08 -> yavaş zoom, ortadan kırp
+            fw = int(self.fg.width / 1.08 * z); fh = int(self.fg.height / 1.08 * z)
+            im = self.fg.resize((fw, fh), Image.BILINEAR)
+            im = im.crop(((fw - W) // 2, 0, (fw - W) // 2 + W, fh))
+            out.paste(im, (0, (IMG_H - fh) // 2))
+        else:
+            fw, fh = int(self.fg.width * z), int(self.fg.height * z)
+            im = self.fg.resize((fw, fh), Image.BILINEAR)
+            d = ImageDraw.Draw(out)
+            x, y = (W - fw) // 2, (IMG_H - fh) // 2
+            d.rounded_rectangle((x - 12, y - 12, x + fw + 12, y + fh + 12), 22, fill=WHITE)
+            out.paste(im, (x, y))
+        return out
 
 
 def rr(d, box, r, fill, outline=None, width=0):
@@ -239,19 +266,13 @@ def build_layers():
     T['evlilik'] = tag('"BOŞANINCA EVLENECEĞİZ"', LIME, BLACK, size=44)
     T['karsi'] = tag('AİLESİ KARŞI', RED, size=54)
     T['4cocuk'] = tag('4 ÇOCUĞA KİM BAKACAK?', YEL, BLACK, size=50)
+    T['esrad'] = tag("ESRA EROL'DA", PINK, size=50)
+    T['anne'] = tag('GÜLŞAH\'IN ANNESİ GÜLTEN HANIM', (130, 60, 230), size=40)
     T['tansiyon'] = tag('STÜDYODA TANSİYON', RED, size=60)
     T['gulten'] = tag('GÜLTEN HANIM KIZINI ARIYOR', (130, 60, 230), size=42)
     T['c35'] = age_card('35', '4 ÇOCUK ANNESİ', PINK)
     T['c19'] = age_card('19', 'YAŞINDA', CYAN)
     T['temsili'] = tag('Temsili görsel', (0, 0, 0, 150), (230, 230, 230), size=26, pad=(14, 7))
-    # Esra Erol çerçeveli fotoğraf kartı
-    e = Image.open(os.path.join(HERE, 'img', 'esra.jpg')).convert('RGB').resize((330, 416), Image.LANCZOS)
-    L = Image.new('RGBA', (370, 520), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
-    rr(d, (10, 10, 370, 520), 26, (0, 0, 0, 140))
-    rr(d, (0, 0, 360, 510), 26, WHITE)
-    L.paste(e, (15, 15))
-    d.text((180, 470), 'ESRA EROL', font=font('Black', 46), fill=BLACK, anchor='mm')
-    T['esra'] = L
     # anket
     P = Image.new('RGBA', (900, 230), (0, 0, 0, 0)); d = ImageDraw.Draw(P)
     rr(d, (10, 10, 900, 230), 30, (0, 0, 0, 140)); rr(d, (0, 0, 890, 220), 30, (15, 15, 25, 240))
@@ -328,7 +349,6 @@ def overlays(img, t, R, T):
         if t < a or t > b + 0.25: return 0
         if t > b: return 1 - ease((t - b) / 0.25)
         return back((t - a) / dur)
-    pop_layer(img, T['esra'], W - 230, IMG_Y + 330, k_in(0.0, 3.9))
     pop_layer(img, T['c35'], 270, IMG_Y + 700, k_in(4.1, 8.7))
     pop_layer(img, T['c19'], W - 270, IMG_Y + 700, k_in(6.3, 8.7))
     kv = k_in(6.5, 8.7)
@@ -337,13 +357,15 @@ def overlays(img, t, R, T):
         d.ellipse((0, 0, 170, 170), fill=YEL, outline=BLACK, width=8)
         d.text((85, 88), 'VS', font=font('Black', 76), fill=BLACK, anchor='mm')
         pop_layer(img, L, W / 2, IMG_Y + 700, kv)
-    pop_layer(img, T['gulten'], W / 2, IMG_Y + 90, k_in(10.6, 16.0))
-    pop_layer(img, T['6ay'], W / 2, IMG_Y + 860, k_in(12.1, 16.0))
+    pop_layer(img, T['esrad'], W / 2, IMG_Y + 930, k_in(8.8, 10.5))
+    pop_layer(img, T['gulten'], W / 2, IMG_Y + 70, k_in(10.6, 16.0))
+    pop_layer(img, T['anne'], W / 2, IMG_Y + 930, k_in(31.0, 33.3))
+    pop_layer(img, T['6ay'], W / 2, IMG_Y + 935, k_in(12.1, 16.0))
     pop_layer(img, T['otogar'], W / 2, IMG_Y + 90, k_in(16.5, 22.2))
     pop_layer(img, T['6ay2'], W / 2, IMG_Y + 860, k_in(19.6, 22.2))
     pop_layer(img, T['live'], 230, IMG_Y + 90, k_in(22.7, 29.3))
     pop_layer(img, T['evlilik'], W / 2, IMG_Y + 860, k_in(28.0, 29.6))
-    pop_layer(img, T['karsi'], W / 2, IMG_Y + 90, k_in(30.4, 37.3))
+    pop_layer(img, T['karsi'], W / 2, IMG_Y + 70, k_in(30.4, 30.9))
     pop_layer(img, T['4cocuk'], W / 2, IMG_Y + 860, k_in(35.2, 37.3))
     pop_layer(img, T['tansiyon'], W / 2, IMG_Y + 500, k_in(37.8, 40.6))
     pop_layer(img, T['anket'], W / 2, IMG_Y + 830, k_in(48.5))
@@ -357,8 +379,8 @@ def render(args):
     words = build_words(R)
     chunks = chunk_words(words)
     total = len(voice) / SR + 1.4
-    scenes = [(R(a), k, tm) for a, k, tm in SCENES]
-    shots = {k: Shot(k) for _, k, _ in SCENES}
+    scenes = [(R(a), k, tm) for a, k, tm, _ in SCENES]
+    shots = {k: Shot(k, m) for _, k, _, m in SCENES}
     T = build_layers()
     os.makedirs(os.path.join(HERE, 'audio'), exist_ok=True)
     save_wav(os.path.join(HERE, 'audio', 'voice_trim.wav'), voice)
