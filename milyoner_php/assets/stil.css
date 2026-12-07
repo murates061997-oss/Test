@@ -1,0 +1,84 @@
+/* Bilgi Milyoneri — telefon öncelikli dikey tasarım (Bootstrap 5 üzerine) */
+:root { --altin: #f5c542; --lacivert: #060b3a; --mavi: #13208a; }
+html, body { height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 0%, #1b2a9c 0%, #0a1257 45%, var(--lacivert) 100%) fixed;
+  color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+#uygulama { max-width: 560px; min-height: 100vh; min-height: 100dvh; }
+button { touch-action: manipulation; }
+
+.logo-ust { font-weight: 900; color: var(--altin); letter-spacing: .5px; font-size: 1.15rem; line-height: 1.1; }
+.logo-alt { font-size: .7rem; color: #b9c4ff; letter-spacing: 1.5px; }
+
+.odul { font-weight: 900; color: var(--altin); font-size: 1.35rem; }
+.merdiven-serit { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
+.merdiven-serit i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.merdiven-serit i.baraj { background: rgba(245,197,66,.35); }
+.merdiven-serit i.gecti { background: #2ddc6a; }
+.merdiven-serit i.simdi { background: var(--altin); box-shadow: 0 0 8px var(--altin); }
+
+.soru-kutu {
+  min-height: 7.5rem; padding: 1rem 1.1rem; border-radius: 1.2rem;
+  background: linear-gradient(180deg, #1a2785, #0b1356); border: 2px solid #4a63ff;
+  box-shadow: 0 0 18px rgba(74,99,255,.35);
+}
+#soru { font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+
+.sik {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: .6rem;
+  width: 100%; min-height: 3.4rem; padding: .55rem .9rem; text-align: left;
+  border-radius: 999px; border: 2px solid #4a63ff; color: #fff; font-size: 1.05rem; font-weight: 600;
+  background: linear-gradient(180deg, #16217a, #0a1150);
+  transition: background-color .2s, border-color .2s, opacity .2s, transform .1s;
+}
+.sik:active { transform: scale(.98); }
+.sik .harf { color: var(--altin); font-weight: 900; min-width: 1.4rem; position: relative; }
+.sik .metin { flex: 1; position: relative; }
+.sik .oy { position: relative; font-size: .8rem; color: #cfd8ff; white-space: nowrap; }
+.sik .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(74,99,255,.35); transition: width .4s; }
+.sik.lider { border-color: #8aa0ff; }
+.sik.secili { background: linear-gradient(180deg, #f7b733, #d17f00); border-color: #ffd36b; color: #1c1000; }
+.sik.secili .harf { color: #3a2000; }
+.sik.kilitli { animation: nabiz 0.9s ease-in-out infinite; }
+.sik.dogru { background: linear-gradient(180deg, #2ddc6a, #119a3e); border-color: #9dffbd; color: #fff; animation: parla .5s ease-in-out 3; }
+.sik.dogru .harf { color: #fff; }
+.sik.yanlis { background: linear-gradient(180deg, #ff4d4d, #b01212); border-color: #ff9b9b; }
+.sik.silindi { opacity: .18; pointer-events: none; }
+.sik.silindi .metin, .sik.silindi .oy { visibility: hidden; }
+.sik.elendi { opacity: .45; pointer-events: none; }
+@keyframes nabiz { 50% { box-shadow: 0 0 18px #ffb300; } }
+@keyframes parla { 50% { filter: brightness(1.35); } }
+
+.bant { min-height: 1.6rem; font-weight: 800; color: var(--altin); }
+.joker {
+  border-radius: 999px; border: 2px solid var(--altin); color: var(--altin); font-weight: 900;
+  background: rgba(0,0,0,.25); min-width: 5.5rem; padding: .3rem .8rem;
+}
+.joker small { font-weight: 600; font-size: .7rem; }
+.joker.kullanildi { opacity: .3; text-decoration: line-through; pointer-events: none; }
+.joker.aktif { background: var(--altin); color: #1c1000; }
+.cagri { font-size: .9rem; padding: .45rem; border-radius: 1rem; background: rgba(0,0,0,.25); border: 1px solid rgba(245,197,66,.4); }
+.cagri b { display: inline-block; min-width: 1.5rem; background: var(--altin); color: #0a1250; border-radius: .4rem; }
+
+body.gerilim .soru-kutu { border-color: #ffb300; box-shadow: 0 0 22px rgba(255,179,0,.4); }
+
+.perde { position: fixed; inset: 0; z-index: 1060; background: rgba(4,8,40,.92); }
+.perde.gizli { display: none !important; }
+.giris-kart, .sonuc-kart { max-width: 420px; width: 100%; background: linear-gradient(180deg, #16217a, #0a1150); border: 2px solid var(--altin); border-radius: 1.4rem; }
+.modal-content { background: #0c1460; border: 1px solid #4a63ff; }
+#merdiven li { display: flex; justify-content: space-between; padding: .2rem .6rem; border-radius: .5rem; font-weight: 700; font-size: .95rem; }
+#merdiven li.baraj { color: var(--altin); }
+#merdiven li.gecti { color: #2ddc6a; }
+#merdiven li.simdi { background: var(--altin); color: #1c1000; }
+
+#konfeti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2000; }
+
+/* kısa ekranlar */
+@media (max-height: 600px) {
+  #soru { font-size: 1.05rem; }
+  .soru-kutu { min-height: 6rem; padding: .7rem; }
+  .sik { min-height: 2.9rem; font-size: .95rem; }
+  .cagri { display: none; }
+}
