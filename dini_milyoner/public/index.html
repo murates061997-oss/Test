@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bilgi Milyoneri — Dini Bilgiler Yarışması</title>
+<style>
+  :root { --altin: #f5c542; --altin2: #ffe9a0; --lacivert: #0a1250; --mavi: #1d3bd1; --turuncu: #ff9a1f; --yesil: #1fcf5a; --kirmizi: #e8323c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #02041a; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  #sahne { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #1b2a9a 0%, #0a1250 38%, #040829 70%, #02041a 100%); }
+
+  /* ışık hüzmeleri */
+  #isiklar { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(120,150,255,.10) 0deg 6deg, transparent 6deg 20deg);
+    animation: don 60s linear infinite; mix-blend-mode: screen; }
+  #isiklar2 { position: absolute; inset: -40%; background: repeating-conic-gradient(from 10deg at 50% 45%, rgba(255,210,120,.06) 0deg 3deg, transparent 3deg 27deg);
+    animation: don 90s linear infinite reverse; mix-blend-mode: screen; }
+  @keyframes don { to { transform: rotate(360deg); } }
+  #yildizlar { position: absolute; inset: 0; }
+  #sahne.gerilim #isiklar { animation-duration: 12s; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,160,60,.13) 0deg 6deg, transparent 6deg 20deg); }
+
+  /* üst kısım */
+  #ust { position: absolute; top: 150px; left: 0; right: 0; height: 170px; display: flex; align-items: center; justify-content: center; gap: 22px; }
+  #amblem { width: 138px; height: 138px; border-radius: 50%; display: grid; place-items: center; font-size: 74px;
+    background: radial-gradient(circle at 35% 30%, #4b6bff, #101a6e 70%); border: 6px solid var(--altin); box-shadow: 0 0 40px rgba(245,197,66,.55), inset 0 0 30px rgba(0,0,0,.5); }
+  #baslik { text-align: left; }
+  #baslik .b1 { font-size: 66px; font-weight: 900; letter-spacing: 2px; background: linear-gradient(#fff6d0, var(--altin) 55%, #b9821a); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); line-height: 1; }
+  #baslik .b2 { font-size: 30px; color: #cfd8ff; letter-spacing: 6px; margin-top: 8px; font-weight: 700; }
+  #durum { position: absolute; top: 40px; right: 28px; font-size: 24px; color: #cfd8ff; background: rgba(0,0,0,.35); padding: 8px 16px; border-radius: 20px; }
+  #durum i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: #e33; margin-right: 8px; }
+  #durum.ok i { background: #2ddc6a; } #durum.bek i { background: #ffc531; }
+
+  #odul { position: absolute; top: 335px; left: 50%; transform: translateX(-50%); padding: 10px 40px; border-radius: 40px; font-size: 38px; font-weight: 900; white-space: nowrap;
+    background: linear-gradient(#1a2a9e, #0b145a); border: 3px solid var(--altin); box-shadow: 0 0 24px rgba(245,197,66,.4); }
+  #odul b { color: var(--altin); }
+
+  /* soru ve şıklar (TV yarışması stili altıgen kutular) */
+  .kutu { position: absolute; left: 30px; right: 30px; clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%); background: var(--altin); padding: 4px; }
+  .kutu > div { width: 100%; height: 100%; clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%);
+    background: linear-gradient(#1c2fa8, #08104a 60%, #0d1a72); display: flex; align-items: center; }
+  #soru { top: 420px; height: 230px; }
+  #soru > div { justify-content: center; text-align: center; padding: 0 80px; font-size: 44px; font-weight: 700; line-height: 1.22; }
+  #siklar { position: absolute; top: 680px; left: 0; right: 0; }
+  .sik { height: 108px; cursor: pointer; transition: opacity .3s, transform .15s; }
+  .sik:active { transform: scale(.985); }
+  .sik > div { padding: 0 60px 0 74px; font-size: 40px; font-weight: 700; position: relative; overflow: hidden; }
+  .sik .harf { color: var(--altin); font-weight: 900; margin-right: 18px; z-index: 1; }
+  .sik .metin { z-index: 1; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sik .oy { z-index: 1; font-size: 28px; color: #d8e1ff; font-weight: 800; margin-left: 12px; min-width: 120px; text-align: right; }
+  .sik .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(90,140,255,.15), rgba(90,140,255,.45)); transition: width .5s; }
+  .sik.lider .oy { color: var(--altin2); }
+  .sik.secili > div { background: linear-gradient(#ffb347, var(--turuncu) 55%, #c96a00); color: #1a0e00; }
+  .sik.secili .harf { color: #fff; }
+  .sik.secili .oy { color: #3a2000; }
+  .sik.kilitli > div { animation: yanson .55s steps(2) infinite; }
+  @keyframes yanson { 50% { filter: brightness(1.35); } }
+  .sik.dogru > div { background: linear-gradient(#5ff08a, var(--yesil) 55%, #0c8a35); color: #002a0c; animation: yanson .3s steps(2) 6; }
+  .sik.dogru .harf { color: #fff; }
+  .sik.yanlis > div { background: linear-gradient(#ff6a6a, var(--kirmizi) 55%, #8a0c12); }
+  .sik.silindi { opacity: 0; pointer-events: none; }
+  .sik.elendi { opacity: .35; pointer-events: none; }
+
+  /* jokerler */
+  #jokerler { position: absolute; top: 1250px; left: 0; right: 0; display: flex; justify-content: center; gap: 34px; }
+  .joker { width: 150px; height: 92px; border-radius: 50%; border: 4px solid var(--altin); background: radial-gradient(#2a43d0, #0b145a); color: #fff;
+    font-size: 30px; font-weight: 900; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 18px rgba(245,197,66,.35); }
+  .joker small { display: block; font-size: 16px; font-weight: 700; color: #cfd8ff; margin-top: -6px; }
+  .joker.kullanildi { opacity: .3; pointer-events: none; position: relative; }
+  .joker.kullanildi::after { content: '✕'; position: absolute; font-size: 80px; color: var(--kirmizi); }
+  .joker.aktif { background: radial-gradient(#ffb347, #c96a00); }
+
+  /* sol alt: yorum çağrısı + akış */
+  #cagri { position: absolute; top: 1362px; left: 30px; width: 590px; padding: 18px 22px; border-radius: 26px; background: rgba(5,10,50,.75); border: 3px solid rgba(245,197,66,.7); }
+  #cagri .ct { font-size: 32px; font-weight: 900; color: var(--altin); }
+  #cagri .ct span { display: inline-block; min-width: 50px; text-align: center; background: var(--altin); color: #0a1250; border-radius: 10px; margin: 0 3px; padding: 0 6px; }
+  #cagri .toplam { font-size: 24px; color: #cfd8ff; margin-top: 6px; }
+  #akis { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; height: 232px; overflow: hidden; }
+  .yk { display: flex; align-items: center; gap: 12px; font-size: 25px; animation: gir .35s ease-out; }
+  .yk img, .yk .av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #3346c0; display: grid; place-items: center; font-weight: 900; font-size: 20px; flex: none; }
+  .yk .ad { max-width: 330px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e9edff; }
+  .yk .h { margin-left: auto; font-weight: 900; color: #0a1250; background: var(--altin); border-radius: 8px; padding: 0 12px; }
+  @keyframes gir { from { opacity: 0; transform: translateX(-30px); } }
+
+  /* sağ alt: ödül merdiveni */
+  #merdiven { position: absolute; top: 1362px; right: 30px; width: 400px; padding: 12px 14px; border-radius: 26px; background: rgba(5,10,50,.75); border: 3px solid rgba(245,197,66,.7); }
+  .bas { display: flex; justify-content: space-between; font-size: 22px; font-weight: 800; padding: 2px 14px; border-radius: 14px; color: #f0b648; line-height: 25px; }
+  .bas .n { width: 40px; color: #cfd8ff; }
+  .bas.baraj { color: #fff; }
+  .bas.gecti { color: rgba(255,255,255,.35); }
+  .bas.simdi { background: var(--turuncu); color: #1a0e00; }
+  .bas.simdi .n { color: #1a0e00; }
+
+  /* alt kontrol çubuğu (yayıncı) */
+  #kontrol { position: absolute; left: 30px; width: 590px; bottom: 30px; height: 112px; display: flex; gap: 14px; justify-content: center; }
+  #kontrol button { flex: 1; max-width: 290px; border: 0; border-radius: 26px; font-size: 32px; font-weight: 900; color: #fff; cursor: pointer;
+    background: linear-gradient(#2c46d8, #121f8a); box-shadow: 0 6px 0 #070e4a; font-family: inherit; }
+  #kontrol button:active { transform: translateY(5px); box-shadow: 0 1px 0 #070e4a; }
+  #kontrol button.ana { background: linear-gradient(#ffc35a, #e68600); color: #1a0e00; box-shadow: 0 6px 0 #7a4700; }
+  #kontrol button.yesil { background: linear-gradient(#45e27a, #109a3f); box-shadow: 0 6px 0 #0a5a25; }
+  #kontrol button.gri { background: linear-gradient(#5a6390, #2c3460); box-shadow: 0 6px 0 #161b38; }
+  #kontrol button[hidden] { display: none; }
+
+  /* bilgi bandı (son kararınız mı vb.) */
+  #bant { position: absolute; top: 1162px; left: 50%; transform: translateX(-50%) scale(.8); opacity: 0; transition: all .3s; white-space: nowrap;
+    font-size: 40px; font-weight: 900; padding: 12px 44px; border-radius: 40px; background: rgba(0,0,0,.65); border: 3px solid var(--altin); color: var(--altin2); }
+  #bant.acik { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  /* tam ekran katmanlar */
+  .katman { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(2,4,26,.86); z-index: 20; padding: 80px; }
+  .katman.acik { display: flex; }
+  .katman h1 { font-size: 84px; margin: 0 0 18px; background: linear-gradient(#fff6d0, var(--altin) 55%, #b9821a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .katman p { font-size: 38px; line-height: 1.45; color: #dfe5ff; margin: 10px 0; }
+  .katman .buyukButon { margin-top: 50px; font-size: 56px; font-weight: 900; padding: 30px 90px; border-radius: 60px; border: 0; cursor: pointer; font-family: inherit;
+    background: linear-gradient(#ffd36a, #e68600); color: #1a0e00; box-shadow: 0 10px 0 #7a4700, 0 0 60px rgba(245,197,66,.5); }
+  .katman .tutar { font-size: 110px; font-weight: 900; color: var(--altin); text-shadow: 0 0 40px rgba(245,197,66,.7); margin: 10px 0 20px; }
+  .katman .kural { text-align: left; font-size: 34px; }
+  #konfeti { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+</style>
+</head>
+<body>
+<div id="sahne">
+  <div id="isiklar"></div><div id="isiklar2"></div>
+  <canvas id="yildizlar" width="1080" height="1920"></canvas>
+
+  <div id="durum"><i></i><span>TikTok</span></div>
+  <div id="ust">
+    <div id="amblem">💰</div>
+    <div id="baslik"><div class="b1">BİLGİ MİLYONERİ</div><div class="b2">DİNİ BİLGİLER YARIŞMASI</div></div>
+  </div>
+  <div id="odul">1. Soru • <b>500 ₺</b></div>
+
+  <div class="kutu" id="soru"><div>…</div></div>
+  <div id="siklar"></div>
+  <div id="bant"></div>
+
+  <div id="jokerler">
+    <div class="joker" id="j50" title="Yarı yarıya">%50<small>Yarı Yarıya</small></div>
+    <div class="joker" id="jcift" title="Çift cevap">x2<small>Çift Cevap</small></div>
+    <div class="joker" id="jdegis" title="Soruyu değiştir">↻<small>Soru Değiştir</small></div>
+  </div>
+
+  <div id="cagri">
+    <div class="ct">💬 Yorumlara yaz: <span>A</span><span>B</span><span>C</span><span>D</span></div>
+    <div class="toplam" id="oyToplam">Henüz oy yok</div>
+    <div id="akis"></div>
+  </div>
+  <div id="merdiven"></div>
+
+  <div id="kontrol">
+    <button id="bTekrar" class="gri">🔊 Tekrar</button>
+    <button id="bVazgec" class="gri" hidden>✖ Vazgeç</button>
+    <button id="bKilitle" class="ana" hidden>🔒 Kilitle</button>
+    <button id="bCekil" class="gri">🏳 Çekil</button>
+    <button id="bSonraki" class="yesil" hidden>▶ Sonraki</button>
+  </div>
+
+  <div class="katman acik" id="giris">
+    <h1>BİLGİ MİLYONERİ</h1>
+    <p style="font-size:44px;color:#fff;font-weight:800">Dini Bilgiler Yarışması</p>
+    <div class="kural">
+      <p>💬 İzleyiciler cevabı <b>yorumlara</b> yazar: <b>A, B, C</b> ya da <b>D</b></p>
+      <p>👆 Sunucu yorumlara bakıp şıkkı seçer ve <b>Kilitle</b>'ye basar</p>
+      <p>🏆 15 soru • 5. ve 10. sorular <b>baraj</b></p>
+      <p>⏳ Süre sınırı yok</p>
+    </div>
+    <button class="buyukButon" id="bBasla">▶ BAŞLA</button>
+  </div>
+  <div class="katman" id="sonuc">
+    <h1 id="sonucBaslik">YARIŞMA BİTTİ</h1>
+    <p id="sonucMetin"></p>
+    <div class="tutar" id="sonucTutar"></div>
+    <button class="buyukButon" id="bYeniden">↻ YENİ YARIŞMA</button>
+  </div>
+  <canvas id="konfeti" width="1080" height="1920"></canvas>
+</div>
+<script type="module" src="oyun.js"></script>
+</body>
+</html>
