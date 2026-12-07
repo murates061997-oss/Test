@@ -15,6 +15,10 @@ Sorular yapay zekâ sesiyle okunur. Arkada kısık sesle telifsiz ilahi havası 
   Telefon sessizdeyse (iPhone yan tuşu) ses gelmeyebilir. Sessiz modu kapat.
 - Müzik `assets/muzik.mp3` dosyasıdır ve kodla üretilmiştir, telifsizdir. 🎵 düğmesi müziği açıp kapatır.
 
+## Tam ekran
+- **Android:** üstteki ⛶ düğmesine bas. BAŞLA'ya basınca da kendiliğinden tam ekran olur.
+- **iPhone:** Safari → Paylaş (⬆️) → **Ana Ekrana Ekle**. Ana ekrandaki 💰 Milyoner simgesinden açınca adres çubuğu olmadan tam ekran açılır.
+
 ## Kullanım
 Şıkka dokun → **KİLİTLE** → gerilim → sonuç → **SONRAKİ SORU**.
 - Jokerler: %50, x2 Çift Cevap, ↻ Soru Değiştir.

@@ -347,6 +347,30 @@
   }
   yorumBaglan();
 
+  // ================================================================ TAM EKRAN
+  const tamEkranMi = () => !!(document.fullscreenElement || document.webkitFullscreenElement) ||
+    matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+  function tamEkranYap() {
+    const el = document.documentElement;
+    const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) return false;
+    try {
+      const p = f.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }).catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
+  $('#bTamEkran').onclick = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document); return;
+    }
+    if (!tamEkranYap()) bootstrap.Modal.getOrCreateInstance('#mTamEkran').show(); // iPhone: ana ekrana ekleme yardımı
+  };
+  if (tamEkranMi()) $('#bTamEkran').classList.add('d-none'); // ana ekrandan açıldıysa düğmeye gerek yok
+  // Telefonda BAŞLA / DEVAM'a basınca kendiliğinden tam ekran (destekleyen tarayıcılarda)
+  const telefon = matchMedia('(pointer: coarse)').matches;
+  for (const id of ['#bBasla', '#bDevam']) { const b = $(id); if (b && telefon) b.addEventListener('click', () => { if (!tamEkranMi()) tamEkranYap(); }); }
+
   // ================================================================ DÜĞMELER
   $('#siklar').addEventListener('click', (e) => { const b = e.target.closest('.sik'); if (b) sec(Number(b.dataset.i)); });
   $('#bBasla').onclick = yeniOyun;

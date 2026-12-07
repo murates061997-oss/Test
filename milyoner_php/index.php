@@ -4,13 +4,19 @@ session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'samesite' => 'Lax']
 session_start();
 require __DIR__ . '/inc/oyun.php';
 $devam = (oyun()['hal'] ?? 'giris') !== 'giris';
-$v = '3'; // önbellek sürümü
+$v = '4'; // önbellek sürümü
 ?><!doctype html>
 <html lang="tr" data-bs-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060b3a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/ikon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Milyoner">
 <title>Bilgi Milyoneri — Dini Bilgiler Yarışması</title>
 <link rel="stylesheet" href="assets/bootstrap.min.css">
 <link rel="stylesheet" href="assets/stil.css?v=<?= $v ?>">
@@ -25,6 +31,7 @@ $v = '3'; // önbellek sürümü
       <div class="logo-alt">DİNİ BİLGİLER YARIŞMASI</div>
     </div>
     <div class="d-flex gap-2">
+      <button id="bTamEkran" class="btn btn-sm btn-outline-warning rounded-pill" title="Tam ekran">⛶</button>
       <button id="bMuzik" class="btn btn-sm btn-outline-warning rounded-pill" title="Müzik">🎵</button>
       <button class="btn btn-sm btn-outline-warning rounded-pill" data-bs-toggle="modal" data-bs-target="#mMerdiven" title="Ödül merdiveni">🏆</button>
     </div>
@@ -90,6 +97,24 @@ $v = '3'; // önbellek sürümü
     <?php else: ?>
       <button id="bBasla" class="btn btn-warning btn-lg fw-bold w-100">▶ BAŞLA</button>
     <?php endif; ?>
+  </div>
+</div>
+
+<!-- tam ekran yardımı (iPhone) -->
+<div class="modal fade" id="mTamEkran" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header py-2"><h2 class="modal-title h6">📱 Tam ekran nasıl yapılır?</h2><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="small text-secondary">iPhone Safari sayfaları doğrudan tam ekran yapamaz. Oyunu bir kere ana ekrana eklersen uygulama gibi, adres çubuğu olmadan tam ekran açılır:</p>
+        <ol class="mb-2">
+          <li>Safari'de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok ⬆️) dokun.</li>
+          <li>Listeyi aşağı kaydır, <b>Ana Ekrana Ekle</b>'yi seç, sonra <b>Ekle</b>'ye dokun.</li>
+          <li>Ana ekrandaki <b>💰 Milyoner</b> simgesinden aç.</li>
+        </ol>
+        <p class="small text-secondary m-0">Android'de ⛶ düğmesi doğrudan tam ekran yapar. İstersen Chrome menüsünden (⋮) <b>Ana ekrana ekle</b> de diyebilirsin.</p>
+      </div>
+    </div>
   </div>
 </div>
 

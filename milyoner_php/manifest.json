@@ -1,0 +1,15 @@
+{
+  "name": "Bilgi Milyoneri — Dini Bilgiler Yarışması",
+  "short_name": "Milyoner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#060b3a",
+  "theme_color": "#060b3a",
+  "icons": [
+    { "src": "assets/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
