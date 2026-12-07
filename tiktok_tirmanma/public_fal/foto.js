@@ -36,19 +36,22 @@ export async function fotoSahneKur(kap, ayar = {}) {
   // decode() arka plandaki pencerede bekletilebiliyor; onload hemen gelir
   await new Promise((tamam, hata) => { resim.onload = tamam; resim.onerror = hata; resim.src = ayar.resim || 'falci.webp'; });
 
+  // HD resim gelirse (ör. 2 kat), koordinatlar yine RW x RH üzerinden; resim RW x RH'ye ölçeklenerek çizilir
+  const K = resim.naturalWidth / RW;
   const cv = tuval(W, H);
   kap.prepend(cv);
   const c = cv.getContext('2d');
+  c.imageSmoothingQuality = 'high';
 
   // --- sandalye katmanı (kenarları yumuşatılmış)
-  const sandalye = tuval(RW, RH);
+  const sandalye = tuval(Math.round(RW * K), Math.round(RH * K));
   {
     const m = tuval(RW, RH), mc = m.getContext('2d');
     mc.filter = 'blur(4px)'; mc.fillStyle = '#fff';
     mc.beginPath(); SANDALYE.forEach(([x, y], i) => (i ? mc.lineTo(x, y) : mc.moveTo(x, y))); mc.closePath(); mc.fill();
     const sc = sandalye.getContext('2d');
     sc.drawImage(resim, 0, 0);
-    sc.globalCompositeOperation = 'destination-in'; sc.drawImage(m, 0, 0);
+    sc.globalCompositeOperation = 'destination-in'; sc.drawImage(m, 0, 0, sandalye.width, sandalye.height);
   }
 
   // --- yüz parçaları: göz ve ağız bölgeleri, yatay olacak şekilde döndürülüp ayrı tuvallere alınır
@@ -57,7 +60,7 @@ export async function fotoSahneKur(kap, ayar = {}) {
     const p = tuval(w * BOY, h * BOY), pc = p.getContext('2d');
     pc.imageSmoothingQuality = 'high';
     pc.scale(BOY, BOY); pc.translate(w / 2, h / 2); pc.rotate(-aci); pc.translate(-x, -y);
-    pc.drawImage(resim, 0, 0);
+    pc.drawImage(resim, 0, 0, RW, RH);
     return p;
   }
   const gozParca = GOZLER.map((g) => ({ ...g, pw: 48, ph: 34, src: parcaAl(g.x, g.y, g.aci, 48, 34), cv: tuval(48 * BOY, 34 * BOY) }));
@@ -153,9 +156,9 @@ export async function fotoSahneKur(kap, ayar = {}) {
   // kamera çekimleri (resim koordinatı: odak noktası + yakınlık)
   const CEKIMLER = {
     genis: { z: 1.045, x: 470, y: 760 },
-    orta: { z: 1.32, x: 560, y: 560 },   // falcı belden yukarı + masa ucu
-    yakin: { z: 1.75, x: 625, y: 390 },  // yüz
-    masa: { z: 1.45, x: 420, y: 700 },   // kristal küre, fincan, kartlar
+    orta: { z: 1.25, x: 560, y: 560 },   // falcı belden yukarı + masa ucu
+    yakin: { z: 1.5, x: 625, y: 390 },  // yüz
+    masa: { z: 1.32, x: 420, y: 700 },   // kristal küre, fincan, kartlar
   };
   const cekim = { ad: 'genis', bitis: 6, okuyor: false };
   const kam = { ...CEKIMLER.genis };
@@ -219,7 +222,7 @@ export async function fotoSahneKur(kap, ayar = {}) {
     // 1) arka plan + falcı
     yerles(0.6);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-    c.drawImage(resim, 0, 0);
+    c.drawImage(resim, 0, 0, RW, RH);
 
     // 2) gözler
     for (const g of gozParca) {
@@ -260,7 +263,7 @@ export async function fotoSahneKur(kap, ayar = {}) {
       c.translate(a.x, a.y);
       c.transform(1, 0, Math.sin(t * 3.1 + i) * 0.12 + s * 0.04, 1, 0, 0);
       c.scale(1 + s * 0.06, 1 + s * 0.12);
-      c.drawImage(resim, a.x - a.w / 2, a.y - a.h, a.w, a.h, -a.w / 2, -a.h, a.w, a.h);
+      c.drawImage(resim, (a.x - a.w / 2) * K, (a.y - a.h) * K, a.w * K, a.h * K, -a.w / 2, -a.h, a.w, a.h);
       c.restore();
       c.globalCompositeOperation = 'lighter';
       const g = c.createRadialGradient(a.x, a.y - a.h * 0.55, 0, a.x, a.y - a.h * 0.55, a.h * 1.1);
@@ -326,7 +329,7 @@ export async function fotoSahneKur(kap, ayar = {}) {
     // 7) ön plan: sandalye daha fazla kayar (derinlik hissi)
     yerles(1.9);
     c.globalCompositeOperation = 'source-over';
-    c.drawImage(sandalye, 0, 0);
+    c.drawImage(sandalye, 0, 0, RW, RH);
 
     // 8) havada süzülen toz zerreleri (öndekiler büyük ve daha hızlı kayar)
     c.globalCompositeOperation = 'lighter';
