@@ -49,7 +49,7 @@ const O = {
 
 // ------------------------------------------------------------ müzik ve efektler (tamamen bu kodla üretilir — telif yok)
 let AC = null, ana = null, muzikKazanc = null, efektKazanc = null;
-const MUZIK_SES = PARAM.get('muzik') === '0' ? 0 : 0.32;
+const MUZIK_SES = PARAM.get('muzik') === '0' ? 0 : 0.2; // kısık
 function sesBaslat() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)();
@@ -62,12 +62,15 @@ function sesBaslat() {
   for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < uz; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / uz, 3); }
   yanki.buffer = ir; const yG = AC.createGain(); yG.gain.value = 0.35; yanki.connect(yG).connect(muzikKazanc);
   muzik.yanki = yanki;
+  demBaslat();
   muzikDongusu();
 }
 const nota = (n) => 440 * Math.pow(2, (n - 69) / 12);
-// La minör gerilim akorları (Am - F - Dm - E)
-const AKORLAR = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
-const muzik = { sonraki: 0, adim: 0, mod: 'normal', yanki: null };
+// Arka plan: kısık sesli ilahi havası — Uşşak makamında ney ezgisi, alçak dem (ison) ve yumuşak def.
+// Hiçbir ses dosyası kullanılmaz; her şey burada üretilir (telifsiz).
+const muzik = { sonraki: 0, vurus: 0, mod: 'normal', yanki: null, ezgi: [], nota: 7, dem: null };
+// Uşşak (La karar): La, Si(koma bemol), Do, Re, Mi, Fa, Sol
+const USSAK = (() => { const la = 110, r = [1, 13 / 12, 32 / 27, 4 / 3, 3 / 2, 8 / 5, 16 / 9], d = []; for (let o = 0; o < 3; o++) for (const x of r) d.push(la * x * 2 ** o); d.push(880); return d; })();
 function ses(frek, bas, sure, { tip = 'sine', vol = 0.1, hedef = muzikKazanc, atak = 0.01, filtre = null, yanki = false } = {}) {
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = tip; o.frequency.value = frek;
@@ -77,26 +80,91 @@ function ses(frek, bas, sure, { tip = 'sine', vol = 0.1, hedef = muzikKazanc, at
   o.connect(g); son.connect(hedef); if (yanki && muzik.yanki) son.connect(muzik.yanki);
   o.start(bas); o.stop(bas + sure + 0.05);
 }
-function muzikDongusu() {
-  const ileri = 0.25;
-  const tempo = muzik.mod === 'gerilim' ? 0.2 : 0.3 - Math.min(0.06, O.seviye * 0.004); // 16'lık süresi
-  while (muzik.sonraki < AC.currentTime + ileri) {
-    const t = Math.max(muzik.sonraki, AC.currentTime);
-    const adim = muzik.adim;
-    const akor = AKORLAR[Math.floor(adim / 16) % 4];
-    if (muzik.mod !== 'sessiz') {
-      // pad: her ölçü başında uzun akor
-      if (adim % 16 === 0) for (const n of akor) ses(nota(n), t, tempo * 17, { tip: 'sawtooth', vol: 0.035, atak: tempo * 4, filtre: muzik.mod === 'gerilim' ? 1400 : 800, yanki: true });
-      // bas nabzı
-      if (adim % 4 === 0) ses(nota(akor[0] - 24), t, tempo * 3, { tip: 'triangle', vol: muzik.mod === 'gerilim' ? 0.22 : 0.16, filtre: 300 });
-      // arpej (zil)
-      if (adim % 2 === 0) { const n = akor[(adim / 2) % 3] + 12 + (adim % 8 === 6 ? 12 : 0); ses(nota(n), t, tempo * 3, { tip: 'sine', vol: 0.045, yanki: true }); }
-      // gerilimde kalp atışı
-      if (muzik.mod === 'gerilim' && adim % 4 === 0) { ses(55, t, 0.18, { tip: 'sine', vol: 0.4, filtre: 200 }); ses(50, t + 0.16, 0.18, { tip: 'sine', vol: 0.3, filtre: 200 }); }
-    }
-    muzik.adim++; muzik.sonraki = t + tempo;
+let _gurultu = null;
+function gurultu() {
+  if (!_gurultu) { _gurultu = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = _gurultu.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const k = AC.createBufferSource(); k.buffer = _gurultu; k.loop = true; return k;
+}
+// Ney: nefesli, vibratolu, notaya hafifçe kayarak giren ses
+function ney(fr, t, sure, vol = 0.2) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(); o2.type = 'triangle';
+  for (const [x, k] of [[o, 1], [o2, 2]]) { x.frequency.setValueAtTime(fr * k * 0.982, t); x.frequency.linearRampToValueAtTime(fr * k, t + 0.15); }
+  const vib = AC.createOscillator(); vib.frequency.value = 4.8;
+  const vg = AC.createGain(); vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(fr * 0.011, t + sure * 0.6);
+  vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.25);
+  g.gain.setValueAtTime(vol * 0.85, t + sure * 0.75); g.gain.linearRampToValueAtTime(0, t + sure + 0.3);
+  const g2 = AC.createGain(); g2.gain.value = 0.1; o.connect(g); o2.connect(g2).connect(g);
+  const n = gurultu(), bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fr * 3; bp.Q.value = 2.5;
+  const ng = AC.createGain(); ng.gain.value = 0.06; n.connect(bp).connect(ng).connect(g);
+  g.connect(muzikKazanc); if (muzik.yanki) g.connect(muzik.yanki);
+  for (const x of [o, o2, vib, n]) { x.start(t); x.stop(t + sure + 0.4); }
+}
+// Def: "düm" (pes) ve "tek" (tiz)
+function def(t, tur, vol = 1) {
+  if (tur === 'dum') {
+    const o = AC.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.25);
+    const g = AC.createGain(); g.gain.setValueAtTime(0.3 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    o.connect(g).connect(muzikKazanc); o.start(t); o.stop(t + 0.5);
   }
-  setTimeout(muzikDongusu, 60);
+  const n = gurultu(), f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = tur === 'dum' ? 380 : 2400; f.Q.value = 1.2;
+  const g = AC.createGain(); g.gain.setValueAtTime((tur === 'dum' ? 0.06 : 0.07) * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + (tur === 'dum' ? 0.15 : 0.08));
+  n.connect(f).connect(g).connect(muzikKazanc); n.start(t); n.stop(t + 0.2);
+}
+// Dem: alçak La + Mi, yavaşça nefes alır
+function demBaslat() {
+  const g = AC.createGain(); g.gain.value = 0.12;
+  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 450;
+  g.connect(f).connect(muzikKazanc);
+  for (const [fr, tip, v] of [[55, 'sawtooth', 0.2], [55.15, 'sawtooth', 0.16], [82.5, 'triangle', 0.22], [110, 'triangle', 0.1]]) {
+    const o = AC.createOscillator(); o.type = tip; o.frequency.value = fr; const og = AC.createGain(); og.gain.value = v; o.connect(og).connect(g); o.start();
+  }
+  const lfo = AC.createOscillator(); lfo.frequency.value = 0.08; const lg = AC.createGain(); lg.gain.value = 0.04; lfo.connect(lg).connect(g.gain); lfo.start();
+  muzik.dem = { g, f };
+}
+// Uşşak seyrine uygun bir ezgi cümlesi: güçlü (Re) etrafında gezinip La'da karar verir
+function cumleUret() {
+  const c = [], hedef = Math.random() < 0.5 ? 10 : 7; // 10 = Re (güçlü), 7 = La (karar)
+  let n = muzik.nota; const uz = 5 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < uz; i++) {
+    let adim = [-1, -1, 1, 1, 2, -2, 0][Math.floor(Math.random() * 7)];
+    if (i > uz - 3) adim = Math.sign(hedef - n) || 0;
+    n = Math.max(6, Math.min(14, n + adim));
+    c.push({ n, v: i === uz - 1 ? 4 : [1, 1, 2, 2, 1.5][Math.floor(Math.random() * 5)] });
+  }
+  c[c.length - 1].n = hedef; muzik.nota = hedef;
+  c.push({ n: null, v: 2 + Math.floor(Math.random() * 2) }); // nefes arası
+  return c;
+}
+function muzikDongusu() {
+  const vurus = muzik.mod === 'gerilim' ? 0.55 : 0.82; // saniye
+  if (muzik.dem) {
+    muzik.dem.f.frequency.setTargetAtTime(muzik.mod === 'gerilim' ? 750 : 450, AC.currentTime, 0.5);
+    muzik.dem.g.gain.setTargetAtTime(muzik.mod === 'sessiz' ? 0 : muzik.mod === 'gerilim' ? 0.17 : 0.12, AC.currentTime, 0.5);
+  }
+  while (muzik.sonraki < AC.currentTime + 0.4) {
+    const t = Math.max(muzik.sonraki, AC.currentTime), v = muzik.vurus;
+    if (muzik.mod !== 'sessiz') {
+      // Sofyan usulü (4 zaman): düm . tek-ke tek
+      if (v % 4 === 0) def(t, 'dum');
+      if (v % 4 === 2) { def(t, 'tek'); def(t + vurus / 2, 'tek', 0.5); }
+      if (v % 4 === 3) def(t, 'tek', 0.7);
+      if (muzik.mod === 'gerilim') {
+        if (v % 2 === 0) { ses(55, t, 0.18, { vol: 0.35, filtre: 200 }); ses(50, t + 0.16, 0.18, { vol: 0.25, filtre: 200 }); }
+      } else {
+        if (!muzik.ezgi.length) muzik.ezgi = cumleUret();
+        if (muzik.kalan > 0) muzik.kalan--;
+        else {
+          const not = muzik.ezgi.shift();
+          if (not.n != null) ney(USSAK[not.n], t, not.v * vurus * 0.95, 0.18);
+          muzik.kalan = Math.ceil(not.v) - 1;
+        }
+      }
+    }
+    muzik.vurus++; muzik.sonraki = t + vurus;
+  }
+  setTimeout(muzikDongusu, 80);
 }
 function muzikKis(kis) { if (!AC) return; muzikKazanc.gain.setTargetAtTime(kis ? MUZIK_SES * 0.28 : MUZIK_SES, AC.currentTime, 0.25); }
 const EFEKT = {

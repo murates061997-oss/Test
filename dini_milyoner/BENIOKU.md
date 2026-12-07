@@ -1,7 +1,7 @@
 # 💰 Bilgi Milyoneri — Dini Bilgiler Yarışması (TikTok Canlı)
 
 Dikey (1080×1920), telefona uygun, 4 şıklı bilgi yarışması. **100 dini soru** var, süre sınırı yok.
-Sorular ve şıklar **yapay zekâ sesiyle** okunur. Arkada kodla üretilmiş **telifsiz müzik** çalar.
+Sorular ve şıklar **yapay zekâ sesiyle** okunur. Arkada kısık sesle, kodla üretilmiş **telifsiz ilahi havası** çalar: Uşşak makamında ney, dem ve def. Soru okunurken müzik daha da kısılır.
 İzleyiciler yorumlara **A / B / C / D** (ya da 1–4) yazar. Oylar ekranda yüzde olarak görünür. **Cevabı sen seçersin.**
 
 ## Kurulum ve açma
