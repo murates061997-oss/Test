@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falcı Bacı — Kontrol Paneli</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 30% 0%, #3a0f45, #12040f 70%); color: #f6e2b0;
+    font: 16px "Segoe UI", Arial, sans-serif; padding: 18px; }
+  h1 { margin: 0 0 4px; font: 900 28px Georgia, serif; color: #f2c04e; }
+  .alt { color: #c9a8d6; margin-bottom: 16px; font-size: 14px; }
+  .kutu { background: rgba(40,8,50,.75); border: 2px solid #8a5a2a; border-radius: 16px; padding: 14px; margin-bottom: 14px; max-width: 620px; }
+  .kutu h2 { margin: 0 0 10px; font-size: 17px; color: #ffd76a; }
+  label { display: block; font-size: 13px; color: #c9a8d6; margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #6a3a7a; background: #1d0822; color: #fff; font-size: 17px; }
+  .satir { display: flex; gap: 10px; }
+  .satir > * { flex: 1; }
+  .turlar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { cursor: pointer; border: 0; border-radius: 14px; padding: 14px 10px; font: 700 17px "Segoe UI", Arial, sans-serif; color: #2a0a06;
+    background: linear-gradient(180deg, #fff3c4, #f2c04e 55%, #c98a26); box-shadow: 0 3px 0 #6a3a10; }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #6a3a10; }
+  button .b { display: block; font-size: 26px; }
+  button .k { display: block; font-size: 13px; font-weight: 600; opacity: .8; }
+  button.gri { background: linear-gradient(180deg, #e6d7ef, #a78bbd); box-shadow: 0 3px 0 #4a2a5a; }
+  button.kirmizi { background: linear-gradient(180deg, #ffd0c4, #e0664e); box-shadow: 0 3px 0 #6a1a10; }
+  .araclar { display: flex; gap: 10px; flex-wrap: wrap; }
+  .araclar button { flex: 1; min-width: 140px; }
+  #baglanti { font-size: 14px; margin-bottom: 12px; }
+  #baglanti i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #e33; margin-right: 6px; }
+  #baglanti.ok i { background: #3d3; box-shadow: 0 0 8px #3d3; }
+  #simdi { font-size: 18px; color: #fff; margin-bottom: 6px; }
+  #liste div { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.06); margin-top: 6px; display: flex; justify-content: space-between; }
+  #kayit { font-size: 13px; color: #c9a8d6; max-height: 140px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>🔮 Falcı Bacı — Kontrol Paneli</h1>
+<div class="alt">Buradan sahte hediye gönder, fal ekranı sıraya alıp falına baksın. Fal ekranı (telefon / bilgisayar) açık olmalı.</div>
+<div id="baglanti"><i></i><span>Sunucuya bağlanıyor...</span></div>
+
+<div class="kutu">
+  <h2>📱 Açık fal ekranları (ses buradan çıkar)</h2>
+  <div id="ekranlar">—</div>
+</div>
+
+<div class="kutu">
+  <h2>👤 Kim gönderiyor?</h2>
+  <div class="satir">
+    <div><label>İsim</label><input id="ad" placeholder="ör. Ayşe" autocomplete="off"></div>
+    <div><label>Cinsiyet</label><select id="cins"><option value="">Otomatik (isimden)</option><option value="k">Kadın</option><option value="e">Erkek</option></select></div>
+    <div style="flex:.5"><label>Adet</label><input id="adet" type="number" min="1" max="99" value="1"></div>
+  </div>
+</div>
+
+<div class="kutu">
+  <h2>🎁 Hediye gönder → fal türü</h2>
+  <div class="turlar" id="turlar"></div>
+  <div class="araclar" style="margin-top:10px">
+    <button class="gri" id="rastgele"><span class="b">🎲</span>Rastgele izleyici<span class="k">rastgele isim + rastgele hediye</span></button>
+  </div>
+</div>
+
+<div class="kutu">
+  <h2>📜 Fal ekranında şu an</h2>
+  <div id="simdi">—</div>
+  <div id="liste"></div>
+</div>
+
+<div class="kutu">
+  <h2>⚙️ Kontrol</h2>
+  <div class="araclar">
+    <button class="gri" id="gec">⏭ Bu falı geç</button>
+    <button class="kirmizi" id="sifirla">🗑 Sırayı ve sayacı sıfırla</button>
+  </div>
+  <div id="kayit" style="margin-top:10px"></div>
+</div>
+
+<script type="module">
+import { FAL_TURLERI } from './fallar.js';
+const $ = (s) => document.querySelector(s);
+const ISIMLER = [['Ayşe 🌸', 'k'], ['Mehmet', 'e'], ['Zeynep✨', 'k'], ['Burak', 'e'], ['🦋 Elif', 'k'], ['kral_44', 'e'], ['Selin', 'k'], ['Emre', 'e'],
+  ['Merve', 'k'], ['Can', 'e'], ['Derya', 'k'], ['Kerem', 'e'], ['Gizem 💫', 'k'], ['Oğuz', 'e'], ['Hande', 'k'], ['Yusuf', 'e']];
+const HEDIYE = { genel: ['Gül', 1], ask: ['Parmak Kalp', 5], saglik: ['Buket', 10], para: ['Donut', 30] };
+
+$('#turlar').innerHTML = FAL_TURLERI.map((t) =>
+  `<button data-tur="${t.id}"><span class="b">${t.simge}</span>${t.ad}<span class="k">${t.hediyeSimge} ${HEDIYE[t.id]?.[0] || t.hediye} · ${t.minCoin} coin</span></button>`).join('');
+
+let ws = null;
+function baglan() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onopen = () => {
+    $('#baglanti').className = 'ok'; $('#baglanti span').textContent = 'Sunucuya bağlı';
+    gonder({ type: 'komut', komut: 'durumIste' });
+  };
+  ws.onclose = () => { $('#baglanti').className = ''; $('#baglanti span').textContent = 'Bağlantı yok, tekrar deneniyor...'; setTimeout(baglan, 2000); };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'durum') $('#baglanti span').textContent = `Sunucuya bağlı · TikTok: ${m.tiktok === 'bagli' ? '@' + m.kullanici + ' bağlı' : (m.mesaj || m.tiktok)}`;
+    if (m.type === 'ekranlar') {
+      const l = m.liste || [];
+      const pc = l.filter((e) => e.cihaz === 'Bilgisayar').length;
+      $('#ekranlar').innerHTML = (l.length ? l.map((e) =>
+        `<div style="padding:6px 0">${e.cihaz === 'Telefon' ? '📱' : '💻'} <b>${kacis(e.cihaz)}</b> — ${e.basladi ? '🔊 ses açık' : '⚠ ekrana bir kez dokun (ses kapalı)'}${e.ses ? ' · ' + kacis(e.ses) : ''}</div>`
+        + (/tolga|ahmet|male/i.test(e.ses || '') ? '<div style="color:#ff9a7a">⚠ Bu ekran ERKEK sesle okuyor. Kadın ses (Emel) sadece Microsoft Edge\'de var: fal ekranını Edge\'de açın (BASLAT_FAL_PC.bat).</div>' : '')).join('')
+        : '<div>⚠ Hiç fal ekranı açık değil. Telefonda adresi aç.</div>')
+        + (pc ? '<div style="color:#ff9a7a;margin-top:6px">⚠ Bilgisayarda fal ekranı açık: ses bilgisayardan da çıkar. Telefondan yayın yapıyorsan o pencereyi kapat.</div>' : '');
+    }
+    if (m.type === 'falDurum') {
+      $('#simdi').textContent = m.aktif ? `🔮 ${m.aktif.ad} — ${m.aktif.tur} bakılıyor` : 'Şu an fal bakılmıyor (bekliyor)';
+      $('#liste').innerHTML = (m.sira || []).map((x, i) => `<div><span>${i + 1}. ${kacis(x.ad)}</span><span>${x.tur} · 💎 ${x.coin}</span></div>`).join('')
+        || '<div>Sırada kimse yok</div>';
+    }
+  };
+}
+const kacis = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function gonder(m) { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); return true; } kaydet('⚠ Sunucuya bağlı değil'); return false; }
+function kaydet(s) { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('tr') + '  ' + s; $('#kayit').prepend(d); }
+
+function hediyeGonder(turId, ad, cins) {
+  ad = (ad || '').trim();
+  if (!ad) { const r = ISIMLER[Math.floor(Math.random() * ISIMLER.length)]; ad = r[0]; cins = cins || r[1]; }
+  const adet = Math.max(1, Math.min(99, Number($('#adet').value) || 1));
+  const [hAd, coin] = HEDIYE[turId] || ['Gül', 1];
+  const id = 'panel-' + ad.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '');
+  const ok = gonder({ type: 'hediye', kullanici: { id, ad: id.slice(6) || 'izleyici', takmaAd: ad, avatar: '', cinsiyet: cins || '' },
+    hediye: { ad: hAd, coin }, adet, falTuru: turId });
+  if (ok) kaydet(`🎁 ${ad} → ${adet}× ${hAd} (${FAL_TURLERI.find((t) => t.id === turId)?.ad})`);
+}
+
+$('#turlar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tur]'); if (!b) return;
+  hediyeGonder(b.dataset.tur, $('#ad').value, $('#cins').value);
+});
+$('#rastgele').onclick = () => {
+  const r = ISIMLER[Math.floor(Math.random() * ISIMLER.length)];
+  const t = FAL_TURLERI[Math.floor(Math.random() * FAL_TURLERI.length)];
+  hediyeGonder(t.id, r[0], r[1]);
+};
+$('#gec').onclick = () => { if (gonder({ type: 'komut', komut: 'gec' })) kaydet('⏭ Fal geçildi'); };
+$('#sifirla').onclick = () => { if (confirm('Sıra ve bakılan fal sayacı sıfırlansın mı?') && gonder({ type: 'komut', komut: 'sifirla' })) kaydet('🗑 Sıra sıfırlandı'); };
+baglan();
+</script>
+</body>
+</html>

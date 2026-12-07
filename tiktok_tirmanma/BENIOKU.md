@@ -136,3 +136,34 @@ Ekranın üstü (TikTok'un profil/izleyici alanı) ve alt-sol (yorumlar) TikTok 
 - **Telefondan kontrol paneli açılmıyor**: Telefon ve bilgisayar aynı Wi-Fi'de olmalı; Windows güvenlik duvarında Node.js'e izin verin.
 
 > Not: TikTok bağlantısı resmi olmayan `tiktok-live-connector` kütüphanesiyle yapılır (TikFinity vb. araçlar gibi). TikTok tarafındaki değişikliklerde kütüphaneyi `npm update` ile güncellemek gerekebilir.
+
+
+---
+
+# 🔮 Falcı Bacı — Canlı Fal Odası (ikinci oyun)
+
+Hediye gönderenlerin kahve falına bakan, sesli konuşan canlı bir falcı. Tırmanma oyunundan ayrı çalışır.
+
+**Açmak:** `BASLAT_FAL.bat`'a çift tıklayın. Fal odası ayrı, dikey bir Edge penceresinde (`http://localhost:3001/`) açılır.
+TikTok LIVE Studio'da **Pencere Yakalama** ile **"Falcı Bacı"** penceresini seçin. Siyah pencereyi kapatmayın.
+
+- **Sıra:** Hediye gönderen herkes sağ kenardaki **"Sıradakiler"** listesine girer. En çok coin gönderen en üstte; eşitse ilk gelen önce.
+  Falı bakılan sıradan çıkar, tekrar hediye gönderirse yeniden sıraya girer.
+- **Fal:** Her fal 7 cümledir, yaklaşık 30 saniye sürer: açılış, fincandaki şekil, aşk, para, yol/haber, uyarı ve kapanış.
+  Falcı kişinin adını söyler. İsimden kadın mı erkek mi olduğunu tahmin eder ("güzelim" / "aslanım"); emin olamazsa ortak bir dil kullanır.
+  Milyonlarca farklı birleşim çıkar ve art arda aynı cümle gelmez. Metinler `public_fal/fallar.js` içindedir.
+- **Ses:** Edge'in doğal Türkçe kadın sesi **Emel** okur. İnternet gerekir; yoksa Windows'un erkek sesi Tolga kullanılır.
+  Arkada kısık sesli Hicaz makamında ney, kanun ve def çalar; falcı konuşurken müzik daha da kısılır.
+- **Görüntü:** `public_fal/falci.webp` resmi canlandırılır. Falcı göz kırpar, konuşurken dudakları oynar.
+  Mumlar titrer, lamba ışıldar, tütsüden duman ve fincandan buhar çıkar. Kristal küre fal sırasında parlar ve içinde fincandaki şekil belirir.
+  Kamera yavaşça kayar; ön plandaki sandalye daha çok kaydığı için derinlik hissi verir.
+  Kodla çizilmiş 3D çizgi film tarzı oda için adres sonuna `?mod=3d` yazın.
+
+| Tuş (fal penceresinde) | İş |
+|---|---|
+| 1 – 4 | Test hediyesi (Gül / Parmak Kalp / Donut / Galaksi) |
+| S | Okunan falı geç |
+| M | Müziği aç/kapa |
+| C | Sırayı temizle |
+
+Adres seçenekleri: `?muzik=0` müzik kapalı, `?ses=0` seslendirme kapalı (sadece altyazı), `?hiz=1.1` okuma hızı.

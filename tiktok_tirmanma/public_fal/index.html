@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Falcı Bacı">
+<meta name="theme-color" content="#12040f">
+<link rel="apple-touch-icon" href="falci.webp">
+<title>Falcı Bacı</title>
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0410; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  #sahne { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden;
+    font-family: Georgia, "Times New Roman", serif; color: #fff; }
+  #sahne canvas { position: absolute; inset: 0; width: 1080px !important; height: 1920px !important; }
+  .altin { background: linear-gradient(180deg, #fff3c4 0%, #f2c04e 45%, #b9781c 100%); -webkit-background-clip: text; background-clip: text;
+    color: transparent; filter: drop-shadow(0 3px 0 #3a1406) drop-shadow(0 0 18px rgba(255,170,60,.55)); }
+
+  #baslik { position: absolute; top: 214px; left: 34px; font-size: 60px; font-weight: 900; letter-spacing: 2px; }
+  #altBaslik { position: absolute; top: 290px; left: 40px; font-size: 28px; color: #f6e2b0;
+    text-shadow: 0 2px 6px #000, 0 0 12px #6a2a8a; font-style: italic; }
+
+  /* sol üst: fal çeşitleri (hangi hediye hangi falı açar) */
+  #menu { position: absolute; top: 340px; left: 24px; width: 372px; padding: 12px 14px 14px; border-radius: 22px;
+    background: linear-gradient(180deg, rgba(40,8,50,.8), rgba(25,5,35,.8)); border: 3px solid #c9953a; box-shadow: 0 0 24px rgba(0,0,0,.6); }
+  #menu h4 { margin: 0 0 6px; text-align: center; font-size: 27px; letter-spacing: 1px; }
+  #menu .tur { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin-top: 6px; border-radius: 14px; background: rgba(255,255,255,.07);
+    border: 2px solid transparent; transition: all .35s; }
+  #menu .tur.aktif { background: linear-gradient(90deg, rgba(242,192,78,.45), rgba(242,192,78,.1)); border-color: #f2c04e; box-shadow: 0 0 18px rgba(242,192,78,.55); transform: scale(1.04); }
+  #menu .ts { font-size: 30px; width: 38px; text-align: center; }
+  #menu .ta { flex: 1; font-size: 26px; font-weight: 700; color: #fff6dc; }
+  #menu .th { font: 700 19px "Segoe UI", Arial, sans-serif; color: #ffd76a; white-space: nowrap; }
+
+  /* şu an falına bakılan (alt yazının üstünde, ortada) */
+  #simdi { position: absolute; top: 1222px; left: 50%; margin-left: -270px; width: 540px; box-sizing: border-box; justify-content: center; transform-origin: 50% 50%; transform: scale(.6); opacity: 0; transition: all .5s cubic-bezier(.2,1.4,.4,1);
+    display: flex; align-items: center; gap: 18px; padding: 12px 30px 12px 14px; border-radius: 60px;
+    background: linear-gradient(90deg, rgba(60,10,70,.88), rgba(110,20,60,.88)); border: 3px solid #e8b64c; box-shadow: 0 0 30px rgba(232,182,76,.5); white-space: nowrap; }
+  #simdi.acik { opacity: 1; transform: scale(1); }
+  #simdi img, .av { width: 78px; height: 78px; border-radius: 50%; border: 3px solid #f2c04e; object-fit: cover; background: #5a2a6a; }
+  #simdi .yazi { font-size: 25px; color: #f6e2b0; }
+  #simdi .ad { font-size: 36px; font-weight: 900; color: #fff; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
+  #ilerleme { position: absolute; top: 1336px; left: 0; right: 0; justify-content: center; display: flex; gap: 10px; opacity: 0; transition: opacity .4s; }
+  #ilerleme.acik { opacity: 1; }
+  #ilerleme i { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.25); border: 2px solid #e8b64c; }
+  #ilerleme i.tamam { background: #f2c04e; box-shadow: 0 0 10px #f2c04e; }
+
+  /* sağ kenar: sıradakiler */
+  #sira { position: absolute; right: 18px; top: 880px; width: 280px; padding: 16px 14px 18px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(40,8,50,.82), rgba(25,5,35,.82)); border: 3px solid #c9953a; box-shadow: 0 0 24px rgba(0,0,0,.6); }
+  #sira h3 { margin: 0 0 4px; text-align: center; font-size: 32px; }
+  #sira .not { text-align: center; font-size: 17px; color: #e8cf9c; margin-bottom: 10px; font-style: italic; }
+  .kisi { display: flex; align-items: center; gap: 10px; padding: 8px 8px; margin-top: 8px; border-radius: 16px; background: rgba(255,255,255,.07);
+    transition: transform .3s; animation: gir .5s cubic-bezier(.2,1.4,.4,1); }
+  .kisi.ilk { background: linear-gradient(90deg, rgba(242,192,78,.35), rgba(242,192,78,.08)); border: 2px solid #f2c04e; }
+  .kisi .no { width: 34px; font-size: 26px; font-weight: 900; color: #f2c04e; text-align: center; }
+  .kisi .av { width: 54px; height: 54px; border-width: 2px; flex: none; }
+  .kisi .bilgi { min-width: 0; flex: 1; }
+  .kisi .ad { font-size: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kisi .coin { font-size: 19px; color: #ffd76a; }
+  #sira .bos { text-align: center; font-size: 21px; color: #e8cf9c; padding: 18px 6px; line-height: 1.45; }
+  #sira .fazla { text-align: center; font-size: 20px; color: #e8cf9c; margin-top: 10px; }
+  @keyframes gir { from { transform: translateX(120px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* alt yazı (seslendirilen cümle) */
+  #altyazi { position: absolute; left: 70px; right: 50px; top: 1365px; min-height: 120px; padding: 24px 34px; border-radius: 28px; text-align: center;
+    font-size: 40px; line-height: 1.32; color: #fff6dc; background: rgba(20,4,26,.72); border: 3px solid rgba(232,182,76,.85);
+    text-shadow: 0 2px 4px #000; box-shadow: 0 0 40px rgba(150,80,220,.35); opacity: 0; transform: translateY(20px); transition: all .4s; }
+  #altyazi.acik { opacity: 1; transform: none; }
+  #altyazi::before { content: "🔮"; position: absolute; top: -34px; left: 50%; transform: translateX(-50%); font-size: 52px; }
+
+  /* hediye bildirimi (sol orta) */
+  #bildirimler { position: absolute; left: 18px; top: 800px; width: 430px; display: flex; flex-direction: column; gap: 10px; }
+  .bildirim { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 40px; background: rgba(40,8,50,.85);
+    border: 2px solid #e8b64c; font-size: 23px; animation: bil 5s forwards; }
+  .bildirim .av { width: 54px; height: 54px; border-width: 2px; flex: none; }
+  .bildirim b { color: #ffd76a; }
+  @keyframes bil { 0% { transform: translateX(-120%); } 8%, 85% { transform: none; opacity: 1; } 100% { transform: translateX(-30px); opacity: 0; } }
+
+  #durum { position: absolute; left: 22px; top: 180px; font: 700 20px "Segoe UI", Arial, sans-serif; color: #ddd; text-shadow: 0 1px 3px #000; }
+  #durum i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: #e33; margin-right: 6px; vertical-align: -1px; }
+  #durum.bagli i { background: #3d3; box-shadow: 0 0 8px #3d3; }
+  #sayac { position: absolute; right: 22px; top: 180px; font: 700 20px "Segoe UI", Arial, sans-serif; color: #f6e2b0; text-shadow: 0 1px 3px #000; }
+
+  #basla { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+    background: rgba(10,0,15,.6); font-size: 46px; color: #fff3c4; cursor: pointer; text-align: center; z-index: 5; }
+  #basla.acik { display: flex; }
+  #basla small { font-size: 26px; color: #e8cf9c; }
+  #uyari { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); font: 600 20px "Segoe UI", Arial, sans-serif; color: #ffcf7a;
+    background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 12px; display: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="sahne">
+  <div id="durum"><i></i><span>TikTok</span></div>
+  <div id="sayac"></div>
+  <div id="baslik" class="altin">🔮 FALCI BACI 🔮</div>
+  <div id="altBaslik">Hediye gönder, falına bakayım!</div>
+  <div id="menu"></div>
+  <div id="simdi"><img alt=""><div><div class="yazi">Falına bakılıyor</div><div class="ad"></div></div></div>
+  <div id="ilerleme"></div>
+  <div id="sira"><h3 class="altin">⏳ SIRADAKİLER</h3><div class="not">en çok hediye gönderen önce</div><div id="siraListe"></div></div>
+  <div id="bildirimler"></div>
+  <div id="altyazi"></div>
+  <div id="basla"><div>🔮 Başlamak için tıkla</div><small>(tarayıcı sesi açmak için bir tıklama istiyor)</small></div>
+  <div id="uyari"></div>
+</div>
+<script type="module" src="fal.js"></script>
+</body>
+</html>
