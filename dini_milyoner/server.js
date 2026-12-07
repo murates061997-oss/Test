@@ -53,6 +53,7 @@ async function sesUret(metin, deneme = 0) {
 }
 app.get('/tts', async (req, res) => {
   const metin = String(req.query.m || '').slice(0, 900).trim();
+  if (req.query.yokla) return res.status(204).end(); // oyun sayfası sunucu var mı diye bakar
   if (!metin) return res.status(400).end();
   let is = sesOnbellek.get(metin);
   if (!is) {

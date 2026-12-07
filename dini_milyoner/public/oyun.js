@@ -1,6 +1,7 @@
 // Bilgi Milyoneri — Dini Bilgiler Yarışması
 // Klavye: A-D / 1-4 şık seç, Enter kilitle, Esc vazgeç, R tekrar oku, N / Space sonraki soru
 import { SORULAR } from './sorular.js';
+import { ODULLER, BARAJ, HARF, tlSoz, okunus, M } from './metinler.js';
 
 const $ = (s) => document.querySelector(s);
 const PARAM = new URLSearchParams(location.search);
@@ -15,11 +16,7 @@ function sigdir() {
 addEventListener('resize', sigdir); sigdir();
 
 // ------------------------------------------------------------ ödül merdiveni
-const ODULLER = [500, 1000, 2000, 3000, 5000, 7500, 15000, 30000, 60000, 125000, 250000, 400000, 600000, 800000, 1000000];
-const BARAJ = [4, 9]; // 5. ve 10. soru
 const tl = (n) => n.toLocaleString('tr-TR') + ' ₺';
-const tlSoz = (n) => n === 1000000 ? 'bir milyon lira' : n.toLocaleString('tr-TR') + ' lira';
-const HARF = ['A', 'B', 'C', 'D'];
 
 // ------------------------------------------------------------ soru havuzu (aynı soru, havuz bitene kadar tekrar gelmez)
 const KULLANILAN = 'milyoner_kullanilan';
@@ -176,35 +173,63 @@ const EFEKT = {
   buyukZafer: () => { if (!AC) return; const t = AC.currentTime; [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79, 84]].forEach((ak, i) => ak.forEach((n) => ses(nota(n), t + i * 0.45, 1.4, { tip: 'square', vol: 0.06, hedef: efektKazanc, filtre: 3000 }))); },
 };
 
-// ------------------------------------------------------------ seslendirme (yapay zekâ sesi sunucudan; olmazsa tarayıcı sesi)
+// ------------------------------------------------------------ seslendirme
+// 1) ses/ klasöründe önceden üretilmiş yapay zekâ sesi varsa onu çalar (hosting'de böyle çalışır)
+// 2) yoksa yerel Node sunucusundan anlık üretir (/tts)
+// 3) o da yoksa tarayıcının kendi Türkçe sesini kullanır
 const SESLENDIR = PARAM.get('ses') !== '0';
-let konusmaNo = 0;
-const oynatici = new Audio();
-function okunus(m) {
-  return m.replace(/\bHz\./g, 'Hazreti').replace(/₺/g, 'lira').replace(/"/g, '');
+let konusmaNo = 0, calan = null;
+let LISTE = {};
+const listeHazir = fetch('ses/liste.json').then((r) => (r.ok ? r.json() : {})).then((l) => { LISTE = l; }).catch(() => {});
+const SUNUCU = location.protocol === 'file:' ? Promise.resolve(false)
+  : fetch('tts?yokla=1').then((r) => r.status === 204).catch(() => false);
+let sunucuVar = false; SUNUCU.then((v) => { sunucuVar = v; });
+function adres(parca) {
+  const t = okunus(parca);
+  if (LISTE[t]) return 'ses/' + LISTE[t];
+  if (sunucuVar) return 'tts?m=' + encodeURIComponent(t);
+  return null;
 }
-async function konus(metin) {
-  if (!SESLENDIR || !metin) return;
-  const no = ++konusmaNo;
+// parçalardan çalma listesi: listede olmayan ardışık parçalar sunucuya tek seferde gönderilir
+async function calmaListesi(parcalar) {
+  await listeHazir; await SUNUCU;
+  const l = [];
+  for (const p of parcalar.map(okunus).filter(Boolean)) {
+    if (LISTE[p]) { l.push({ url: 'ses/' + LISTE[p] }); continue; }
+    const son = l[l.length - 1];
+    if (son && !son.url) son.metin += ' ' + p; else l.push({ metin: p });
+  }
+  for (const x of l) if (!x.url && sunucuVar) x.url = 'tts?m=' + encodeURIComponent(x.metin);
+  for (const x of l) if (x.url) { x.ses = new Audio(x.url); x.ses.preload = 'auto'; }
+  return l;
+}
+async function konus(parcalar) {
+  if (!SESLENDIR || !parcalar?.length) return;
   sus(false);
+  const no = ++konusmaNo;
   muzikKis(true);
   try {
-    if (location.protocol === 'file:') throw new Error('sunucu yok');
-    oynatici.src = '/tts?m=' + encodeURIComponent(okunus(metin));
-    await new Promise((ok, hata) => {
-      oynatici.onended = ok; oynatici.onerror = () => hata(new Error('tts'));
-      oynatici.play().catch(hata);
-    });
-  } catch {
-    if (no !== konusmaNo) return;
-    await tarayiciSesi(okunus(metin));
+    const l = await calmaListesi(parcalar);
+    for (const x of l) {
+      if (no !== konusmaNo) return;
+      if (x.ses) {
+        calan = x.ses;
+        const oldu = await new Promise((ok) => {
+          x.ses.onended = () => ok(true); x.ses.onerror = () => ok(false);
+          x.ses.play().catch(() => ok(false));
+        });
+        if (oldu) continue;
+      }
+      if (no !== konusmaNo) return;
+      await tarayiciSesi(x.metin || '');
+    }
   } finally {
     if (no === konusmaNo) muzikKis(false);
   }
 }
 function tarayiciSesi(m) {
   return new Promise((ok) => {
-    if (!('speechSynthesis' in window)) return ok();
+    if (!m || !('speechSynthesis' in window)) return ok();
     const u = new SpeechSynthesisUtterance(m); u.lang = 'tr-TR'; u.rate = 1;
     const v = speechSynthesis.getVoices().find((x) => x.lang?.startsWith('tr')); if (v) u.voice = v;
     u.onend = ok; u.onerror = ok; speechSynthesis.speak(u);
@@ -212,12 +237,12 @@ function tarayiciSesi(m) {
 }
 function sus(muzikAc = true) {
   konusmaNo++;
-  try { oynatici.pause(); } catch {}
+  try { calan?.pause(); } catch {}
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (muzikAc) muzikKis(false);
 }
-// bir sonraki sorunun sesini önceden hazırla (sunucu önbelleğe alır, bekleme olmaz)
-function onYukle(metin) { if (SESLENDIR && location.protocol !== 'file:') fetch('/tts?m=' + encodeURIComponent(okunus(metin))).catch(() => {}); }
+// bir sonraki sorunun sesini önceden indir (geçişte bekleme olmaz)
+function onYukle(parcalar) { if (SESLENDIR) calmaListesi(parcalar).then((l) => l.forEach((x) => x.url && fetch(x.url).catch(() => {}))); }
 
 // ------------------------------------------------------------ çizim
 function merdivenCiz() {
@@ -298,9 +323,7 @@ const kacis = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '
 // ------------------------------------------------------------ akış
 function soruMetni(no = O.soruNo, siklar = O.siklar, seviye = O.seviye) {
   const q = SORULAR[no];
-  const sira = ['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu', 'Onuncu', 'On birinci', 'On ikinci', 'On üçüncü', 'On dördüncü', 'On beşinci'][seviye];
-  const sikMetni = siklar.map((m, i) => `${HARF[i]}: ${m}.`).join(' ');
-  return `${sira} soru, ${tlSoz(ODULLER[seviye])} değerinde. ${q.s} ${sikMetni}`;
+  return M.soru(seviye, q.s, siklar);
 }
 // bir sonraki soruyu şimdiden seç ve sesini sunucuda hazırlat (geçişte bekleme olmasın)
 function sonrakiniHazirla() {
@@ -337,7 +360,7 @@ function sec(i) {
   O.secim = i; O.hal = 'secili';
   EFEKT.sec(); sikDurumu();
   bant(`${HARF[i]} — Son kararınız mı?`);
-  konus(`${HARF[i]} diyorsunuz. Son kararınız mı?`);
+  konus(M.sec(i));
 }
 function vazgec() {
   if (O.hal !== 'secili') return;
@@ -358,18 +381,18 @@ async function kilitle() {
     bant(`✅ DOĞRU! ${tl(kazanilan)}`);
     konfeti(BARAJ.includes(O.seviye) ? 180 : 70);
     sonrakiniHazirla();
-    konus(BARAJ.includes(O.seviye) ? `Doğru cevap! Tebrikler, barajı geçtiniz. ${tlSoz(kazanilan)} artık garanti.` : `Doğru cevap! Tebrikler, ${tlSoz(kazanilan)} kazandınız.`);
+    konus(M.dogru(O.seviye));
   } else if (O.ciftAktif) {
     // çift cevap jokeri: ilk yanlışta bir hak daha
     O.elenen.add(O.secim); O.ciftAktif = false; O.secim = -1; O.hal = 'bekliyor';
     EFEKT.yanlis(); sikDurumu(); bant('❌ Yanlış — ama çift cevap hakkınız var!', 4000);
-    konus('Bu cevap yanlış. Ama çift cevap hakkınız var, bir şık daha seçebilirsiniz.');
+    konus(M.ciftYanlis());
   } else {
     O.hal = 'yanlis'; EFEKT.yanlis(); sikDurumu();
     const baraj = [...BARAJ].reverse().find((b) => b < O.seviye);
     const kazanc = baraj != null ? ODULLER[baraj] : 0;
     bant(`❌ Yanlış! Doğru cevap ${HARF[O.dogru]}`);
-    await konus(`Maalesef yanlış. Doğru cevap ${HARF[O.dogru]} şıkkı: ${O.siklar[O.dogru]}.`);
+    await konus(M.yanlis(O.dogru, O.siklar[O.dogru]));
     await bekle(1200);
     bitir('YARIŞMA BİTTİ', `Doğru cevap: ${HARF[O.dogru]}) ${O.siklar[O.dogru]}<br>Kazandığınız ödül`, kazanc);
   }
@@ -386,7 +409,7 @@ function cekil() {
   const kazanc = ODULLER[O.seviye - 1];
   bant(`Doğru cevap ${HARF[O.dogru]} idi`);
   document.querySelectorAll('.sik')[O.dogru].classList.add('dogru');
-  konus(`Yarışmadan çekildiniz. Bu arada doğru cevap ${HARF[O.dogru]} şıkkıydı. ${tlSoz(kazanc)} kazandınız, tebrikler.`)
+  konus(M.cekil(O.dogru, kazanc))
     .then(() => bitir('ÇEKİLDİNİZ', 'Kazandığınız ödül', kazanc));
 }
 function bitir(baslik, metin, tutar) {
@@ -401,7 +424,7 @@ async function buyukOdul() {
   $('#sonucTutar').textContent = tl(1000000);
   $('#sonuc').classList.add('acik');
   O.hal = 'bitti';
-  await konus('İnanılmaz! On beş sorunun hepsini doğru bildiniz ve bir milyon lirayı kazandınız! Yorumlarda yardım eden herkese teşekkürler!');
+  await konus(M.buyukOdul());
 }
 function yeniOyun() {
   sus();
@@ -420,13 +443,13 @@ function joker50() {
   if (O.silinen.has(O.secim)) { O.secim = -1; O.hal = 'bekliyor'; }
   sikDurumu(); oylariCiz(); bant('%50 — İki yanlış şık silindi', 3000);
   const kalan = [0, 1, 2, 3].filter((i) => !O.silinen.has(i)).map((i) => HARF[i]);
-  konus(`Yarı yarıya jokeri. İki yanlış şık silindi. Geriye ${kalan[0]} ve ${kalan[1]} kaldı.`);
+  konus(M.joker50(kalan[0], kalan[1]));
 }
 function jokerCift() {
   if (O.joker.jcift || !['okuyor', 'bekliyor', 'secili'].includes(O.hal)) return;
   sesBaslat(); O.joker.jcift = true; O.ciftAktif = true; EFEKT.joker(); sikDurumu();
   bant('x2 — Çift cevap hakkı aktif', 3000);
-  konus('Çift cevap jokeri. İlk cevabınız yanlış olursa bir hakkınız daha olacak.');
+  konus(M.jokerCift());
 }
 function jokerDegis() {
   if (O.joker.jdegis || !['okuyor', 'bekliyor', 'secili'].includes(O.hal)) return;
@@ -468,23 +491,30 @@ requestAnimationFrame(ciz);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------ sunucu bağlantısı (TikTok yorumları)
-function baglan() {
-  if (location.protocol === 'file:') return;
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+// Hosting'de TikTok yorumları okunamaz (TikTok tarayıcıya izin vermez). İstersen bilgisayarında
+// BASLAT.bat açıkken adrese ?yorum=localhost:3002 ekle: yorumlar yerel sunucudan gelir.
+const YORUM_SUNUCU = PARAM.get('yorum');
+let wsDeneme = 0;
+async function baglan() {
+  if (location.protocol === 'file:' && !YORUM_SUNUCU) return;
+  if (!YORUM_SUNUCU && !(await SUNUCU)) { durumYaz('', 'Hosting modu · yorum oylaması kapalı'); return; }
+  const hedef = YORUM_SUNUCU ? `${YORUM_SUNUCU.startsWith('ws') ? '' : 'ws://'}${YORUM_SUNUCU.replace(/\/$/, '')}/ws`
+    : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+  const ws = new WebSocket(hedef);
+  ws.onopen = () => { wsDeneme = 0; };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'yorum') yorumGeldi(m);
-    else if (m.type === 'durum') {
-      const d = $('#durum'); d.className = m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '';
-      d.querySelector('span').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı';
-    } else if (m.type === 'izleyici') {
+    else if (m.type === 'durum') durumYaz(m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '', m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı');
+    else if (m.type === 'izleyici') {
       const d = $('#durum span'); if (!d.dataset.ad) d.dataset.ad = d.textContent; d.textContent = `${d.dataset.ad} · 👁 ${m.sayi}`;
     } else if (m.type === 'komut') {
       ({ sec: () => sec(HARF.indexOf(m.deger)), kilitle, vazgec, sonraki, tekrar: () => konus(soruMetni()) })[m.komut]?.();
     }
   };
-  ws.onclose = () => setTimeout(baglan, 2000);
+  ws.onclose = () => { if (++wsDeneme === 3) durumYaz('', 'Yorum sunucusu bağlı değil'); setTimeout(baglan, Math.min(15000, 2000 * wsDeneme)); };
 }
+function durumYaz(sinif, metin) { const d = $('#durum'); d.className = sinif; const sp = d.querySelector('span'); sp.textContent = metin; delete sp.dataset.ad; }
 baglan();
 
 // ------------------------------------------------------------ düğmeler ve klavye
@@ -494,7 +524,7 @@ $('#bKilitle').onclick = kilitle;
 $('#bVazgec').onclick = vazgec;
 $('#bSonraki').onclick = sonraki;
 $('#bCekil').onclick = cekil;
-$('#bTekrar').onclick = () => { sesBaslat(); konus(O.hal === 'secili' ? `${HARF[O.secim]} diyorsunuz. Son kararınız mı?` : soruMetni()); };
+$('#bTekrar').onclick = () => { sesBaslat(); konus(O.hal === 'secili' ? M.sec(O.secim) : soruMetni()); };
 $('#j50').onclick = joker50; $('#jcift').onclick = jokerCift; $('#jdegis').onclick = jokerDegis;
 addEventListener('keydown', (e) => {
   if (e.repeat) return;

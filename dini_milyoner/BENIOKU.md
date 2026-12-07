@@ -48,3 +48,30 @@ Adres seçenekleri:
 Sorular `public/sorular.js` dosyasındadır. Her sorunun ilk şıkkı doğru cevaptır; şıklar oyunda karıştırılır.
 
 > Yapay zekâ sesi için internet gerekir. İnternet yoksa Windows'un kendi Türkçe sesi kullanılır.
+
+---
+
+## 🌐 Hosting'de çalıştırma (sunucusuz, düz HTML)
+
+`public` klasörünün **içindekiler** tek başına bir web sitesidir. Node.js gerekmez, her hosting'de çalışır:
+cPanel / FTP, Netlify, GitHub Pages, Vercel, Cloudflare Pages ve benzerleri.
+
+1. `public` klasörünün içindekileri hosting'e yükle (ör. `public_html/milyoner/`):
+   - `index.html`, `oyun.js`, `sorular.js`, `metinler.js`
+   - `ses/` klasörü
+2. Adresi aç, ör. `https://siteadin.com/milyoner/`. Oyun dikey ekran ve telefon için hazırdır.
+
+**Yapay zekâ okuması:** Bütün sorular, şıklar ve sunucu cümleleri yapay zekâ sesiyle önceden mp3'e çevrildi.
+Bu 387 dosya `ses/` klasöründe, toplam yaklaşık 8 MB. Hosting'de sunucu olmadan aynı ses çalar.
+
+**Soru eklersen ya da değiştirirsen** (`sorular.js`) veya sesi değiştirirsen (`config.json` → `sesAdi`), bilgisayarda bir kez şunu çalıştır:
+```
+node araclar/sesleri_uret.mjs
+```
+Komut sadece eksik sesleri üretir. Sonra `ses/` klasörünü tekrar yükle.
+Sesi değiştirdiysen komutu `--hepsi` ile çalıştır. Sesi henüz üretilmemiş bir cümle olursa tarayıcının kendi sesi okur.
+
+**TikTok yorum oylaması:** Normal hosting'de TikTok yorumları okunamaz, çünkü TikTok buna tarayıcıdan izin vermez.
+Sen cevabı yine kendin seçersin. Oyların ekranda görünmesini istersen:
+- Bilgisayarında `BASLAT.bat` açıkken hosting adresinin sonuna `?yorum=localhost:3002` ekle (Chrome/Edge'de çalışır).
+- Ya da bu klasörün tamamını Node.js destekli bir hosting'e (Render, Railway, VPS) koyup `npm start` ile çalıştır. Port, `PORT` ortam değişkeninden okunur.
