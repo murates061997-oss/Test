@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a0f33">
+<title>Kontrol Paneli — DİNİ MİLYONER</title>
+<style>
+  :root { --altin: #f5c542; --zemin: #0a0f33; --kart: #141c52; --cizgi: rgba(255,255,255,.1); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #1b2577, var(--zemin) 60%); color: #fff; font-family: "Segoe UI", "Segoe UI Emoji", Roboto, Arial, sans-serif; padding: 14px; user-select: none; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: 1px; background: linear-gradient(#fff6d0, var(--altin)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rozet { font-size: 13px; padding: 5px 10px; border-radius: 14px; background: rgba(0,0,0,.35); white-space: nowrap; }
+  .rozet i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e33; margin-right: 6px; }
+  .rozet.ok i { background: #2ddc6a; } .rozet.bek i { background: #ffc531; }
+  section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 12px; margin-bottom: 12px; }
+  section h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: 1.5px; color: #aab4ee; font-weight: 800; }
+  .izgara { display: grid; gap: 10px; }
+  .i3 { grid-template-columns: repeat(3, 1fr); } .i4 { grid-template-columns: repeat(4, 1fr); } .i2 { grid-template-columns: repeat(2, 1fr); }
+  button { font-family: inherit; border: 0; border-radius: 16px; color: #fff; font-weight: 900; cursor: pointer; padding: 14px 6px; font-size: 17px;
+    background: linear-gradient(#2c46d8, #121f8a); box-shadow: 0 4px 0 #070e4a; transition: transform .08s, opacity .2s; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #070e4a; }
+  button:disabled { opacity: .3; pointer-events: none; }
+  button .b { display: block; font-size: 30px; line-height: 1.1; margin-bottom: 4px; }
+  .takip { background: linear-gradient(#36f0ea, #0f9e9a); box-shadow: 0 4px 0 #075a58; color: #00211f; }
+  .begeni { background: linear-gradient(#ff7a95, #d81f4a); box-shadow: 0 4px 0 #7a0c26; }
+  .hediye { background: linear-gradient(#ffd36a, #e68600); box-shadow: 0 4px 0 #7a4700; color: #1a0e00; }
+  .ana { background: linear-gradient(#ffc35a, #e68600); color: #1a0e00; box-shadow: 0 4px 0 #7a4700; }
+  .yesil { background: linear-gradient(#45e27a, #109a3f); box-shadow: 0 4px 0 #0a5a25; }
+  .gri { background: linear-gradient(#5a6390, #2c3460); box-shadow: 0 4px 0 #161b38; }
+  .istek button { padding: 18px 6px; font-size: 18px; }
+  #bilgi { font-size: 14px; color: #cfd8ff; margin-bottom: 8px; }
+  #bilgi b { color: var(--altin); }
+  #soru { font-size: 17px; font-weight: 700; line-height: 1.3; margin-bottom: 10px; min-height: 22px; }
+  .sik { position: relative; overflow: hidden; text-align: left; padding: 12px 12px; font-size: 16px; display: flex; align-items: center; gap: 8px; min-height: 58px; }
+  .sik .h { color: var(--altin); font-size: 22px; }
+  .sik .m { flex: 1; position: relative; z-index: 1; }
+  .sik .y { position: relative; z-index: 1; font-size: 13px; color: #dfe5ff; }
+  .sik .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(120,160,255,.35); transition: width .4s; }
+  .sik.secili { background: linear-gradient(#ffc066, #e68600); color: #1a0e00; } .sik.secili .h { color: #fff; }
+  .sik.lider { outline: 3px solid var(--altin); }
+  .sik.yok { opacity: .25; pointer-events: none; }
+  .test button { padding: 10px 4px; font-size: 15px; }
+  details summary { cursor: pointer; color: #aab4ee; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
+  .not { font-size: 12px; color: #8f9ad6; margin-top: 8px; line-height: 1.4; }
+  #bildirim { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: #000c; border: 2px solid var(--altin); padding: 10px 18px; border-radius: 30px; font-weight: 800; transition: transform .3s; }
+  #bildirim.acik { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎛 DİNİ MİLYONER</h1>
+  <div class="rozet" id="tiktok"><i></i><span>TikTok</span></div>
+</header>
+
+<section class="istek">
+  <h3>ETKİLEŞİM İSTE</h3>
+  <div class="izgara i3">
+    <button class="takip" data-istek="takip"><span class="b">➕</span>Takip İste</button>
+    <button class="begeni" data-istek="begeni"><span class="b">❤️</span>Beğeni İste</button>
+    <button class="hediye" data-istek="hediye"><span class="b">🎁</span>Hediye İste</button>
+  </div>
+</section>
+
+<section>
+  <h3>YARIŞMA</h3>
+  <div id="bilgi">Oyun ekranı bekleniyor…</div>
+  <div id="soru"></div>
+  <div class="izgara i2" id="siklar"></div>
+  <div class="izgara i3" style="margin-top:10px">
+    <button class="ana" id="kilitle">🔒 Kilitle</button>
+    <button class="gri" id="vazgec">✖ Vazgeç</button>
+    <button class="yesil" id="sonraki">▶ Sonraki</button>
+    <button class="gri" id="tekrar">🔊 Tekrar</button>
+    <button class="gri" id="cekil">🏳 Çekil</button>
+    <button class="yesil" id="basla">▶ Başla</button>
+  </div>
+</section>
+
+<section>
+  <h3>JOKERLER</h3>
+  <div class="izgara i3">
+    <button id="joker50">%50</button>
+    <button id="jokerCift">x2 Çift</button>
+    <button id="jokerDegis">↻ Değiştir</button>
+  </div>
+</section>
+
+<section class="test">
+  <details>
+    <summary>DENEME (yayın kapalıyken test et)</summary>
+    <div class="izgara i4" style="margin-top:10px" id="testHediye"></div>
+    <div class="izgara i4" style="margin-top:10px" id="testYorum"></div>
+    <div class="not">Klavye kısayolları (oyun ekranında): T takip · L beğeni · H hediye · A-D şık · Enter kilitle · N sonraki</div>
+  </details>
+</section>
+<div id="bildirim"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const HARF = ['A', 'B', 'C', 'D'];
+let ws = null, durum = null, hediyeler = {};
+function gonder(m) { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); else bildir('⚠ Sunucuya bağlı değil'); }
+const komut = (komut, deger) => gonder({ type: 'komut', komut, deger });
+function bildir(t) { const b = $('#bildirim'); b.textContent = t; b.classList.add('acik'); clearTimeout(bildir.z); bildir.z = setTimeout(() => b.classList.remove('acik'), 1800); }
+
+document.querySelectorAll('[data-istek]').forEach((b) => b.onclick = () => {
+  komut('istek', b.dataset.istek); bildir(b.textContent.trim() + ' gönderildi');
+  b.disabled = true; setTimeout(() => (b.disabled = false), 3000); // 3 sn üst üste basılmasın
+});
+for (const id of ['kilitle', 'vazgec', 'sonraki', 'tekrar', 'basla', 'joker50', 'jokerCift', 'jokerDegis']) $('#' + id).onclick = () => komut(id);
+$('#cekil').onclick = () => { if (confirm('Yarışmadan çekilinsin mi?')) komut('cekil'); };
+
+function ciz() {
+  const d = durum;
+  const oyunVar = d && !['giris', 'bitti'].includes(d.hal);
+  $('#bilgi').innerHTML = !d ? 'Oyun ekranı bekleniyor…' : d.hal === 'giris' ? 'Yarışma başlamadı — <b>▶ Başla</b>' : d.hal === 'bitti' ? 'Yarışma bitti — <b>▶ Başla</b> ile yeniden' :
+    `<b>${d.seviye + 1}. Soru</b> · ${d.odul} · ${{ okuyor: 'okunuyor', bekliyor: 'oylar bekleniyor', secili: 'seçildi — kilitle?', kilitli: 'kilitlendi…', dogru: '✅ doğru', yanlis: '❌ yanlış' }[d.hal] || d.hal}`;
+  $('#soru').textContent = oyunVar ? d.soru : '';
+  const say = d?.sayim || [0, 0, 0, 0], top = say.reduce((a, b) => a + b, 0), max = Math.max(...say);
+  const secilebilir = oyunVar && ['okuyor', 'bekliyor', 'secili'].includes(d.hal);
+  $('#siklar').innerHTML = HARF.map((h, i) => {
+    const yok = d && (d.silinen?.includes(i) || d.elenen?.includes(i));
+    const y = top ? Math.round(say[i] / top * 100) : 0;
+    return `<button class="gri sik ${d?.secim === i ? 'secili' : ''} ${top && say[i] === max ? 'lider' : ''} ${yok ? 'yok' : ''}" data-i="${i}" ${secilebilir ? '' : 'disabled'}>
+      <span class="bar" style="width:${y}%"></span><span class="h">${h}</span><span class="m">${oyunVar ? (d.siklar?.[i] || '') : ''}</span><span class="y">${top ? `%${y} · ${say[i]}` : ''}</span></button>`;
+  }).join('');
+  document.querySelectorAll('#siklar .sik').forEach((b) => b.onclick = () => komut('sec', HARF[b.dataset.i]));
+  const h = d?.hal;
+  $('#kilitle').disabled = h !== 'secili';
+  $('#vazgec').disabled = h !== 'secili';
+  $('#sonraki').disabled = h !== 'dogru';
+  $('#tekrar').disabled = !['okuyor', 'bekliyor', 'secili'].includes(h);
+  $('#cekil').disabled = !['okuyor', 'bekliyor', 'secili'].includes(h) || !d.seviye;
+  $('#basla').disabled = d && !['giris', 'bitti'].includes(h);
+  $('#joker50').disabled = !secilebilir || d.joker?.j50;
+  $('#jokerCift').disabled = !secilebilir || d.joker?.jcift;
+  $('#jokerDegis').disabled = !secilebilir || d.joker?.jdegis;
+}
+function testCiz() {
+  $('#testHediye').innerHTML = HARF.map((h) => `<button class="gri" data-h="${h}">${hediyeler[h]?.emoji || '🎁'} ${h}</button>`).join('');
+  $('#testYorum').innerHTML = HARF.map((h) => `<button class="gri" data-y="${h}">💬 ${h}</button>`).join('');
+  const kim = () => { const n = Math.floor(Math.random() * 900) + 100; return { id: 'test' + n, ad: 'Deneme' + n, avatar: '' }; };
+  document.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => gonder({ type: 'hediye', kullanici: kim(), harf: b.dataset.h, adet: 1, hediyeAd: hediyeler[b.dataset.h]?.isim || '' }));
+  document.querySelectorAll('[data-y]').forEach((b) => b.onclick = () => gonder({ type: 'yorum', kullanici: kim(), yorum: b.dataset.y, oy: b.dataset.y }));
+}
+function baglan() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onopen = () => komut('durumIste');
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'oyunDurum') { durum = m; ciz(); }
+    else if (m.type === 'durum') {
+      const r = $('#tiktok'); r.className = 'rozet ' + (m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '');
+      r.querySelector('span').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı';
+    }
+  };
+  ws.onclose = () => setTimeout(baglan, 2000);
+}
+fetch('/ayar').then((r) => r.json()).then((a) => { hediyeler = a.hediyeler || {}; testCiz(); }).catch(testCiz);
+ciz(); baglan();
+</script>
+</body>
+</html>

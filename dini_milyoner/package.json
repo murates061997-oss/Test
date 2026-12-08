@@ -1,0 +1,19 @@
+{
+  "name": "dini-milyoner",
+  "version": "1.0.0",
+  "description": "TikTok canlı yayın için dini bilgi yarışması",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "msedge-tts": "^2.1.1",
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.23.1"
+  }
+}

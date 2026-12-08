@@ -1,0 +1,14 @@
+{
+  "kullaniciAdi": "birdoludua",
+  "port": 3002,
+  "signApiKey": "",
+  "sesAdi": "tr-TR-AhmetNeural",
+  "sesHizi": "-2%",
+  "hediyeOyDegeri": 5,
+  "hediyeler": {
+    "A": { "ad": "Gül", "isim": "Rose", "id": 5655, "emoji": "🌹", "jeton": 1 },
+    "B": { "ad": "TikTok", "isim": "TikTok", "id": 5269, "emoji": "🎵", "jeton": 1 },
+    "C": { "ad": "Dondurma", "isim": "Ice Cream Cone", "id": 5827, "emoji": "🍦", "jeton": 1 },
+    "D": { "ad": "Parmak Kalp", "isim": "Finger Heart", "id": 5487, "emoji": "💗", "jeton": 5 }
+  }
+}
