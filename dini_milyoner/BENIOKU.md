@@ -26,14 +26,32 @@ Sorular **yapay zekâ sesiyle** okunur. Arkada kodla üretilmiş **telifsiz müz
 - Yayın açıkken gerçek TikTok hediye resimleri kendiliğinden gelir. Gelmezse emoji görünür.
 - Hediyeleri veya oy değerini `config.json` → `hediyeler` / `hediyeOyDegeri` ile değiştirebilirsin.
 
+## 🎁 Otomatik hediye bildirimi — DEĞERLİ DESTEKÇİMİZ
+Yayında biri **herhangi bir hediye** gönderdiğinde oyun ekranında altın renkli, parıltılı bir teşekkür kartı açılır:
+- Gönderenin **profil fotoğrafı**, **adı** ve **@kullanıcı adı**; gönderilen **hediyenin simgesi, adı ve adedi** (×3 gibi).
+- Kart **5 saniye** ekranda kalır. Birden çok kişi hediye gönderirse kartlar **sırayla** gösterilir.
+- Aynı kişi aynı hediyeyi seri gönderirse (gül kombosu gibi) tek kartta toplanır, adet canlı artar.
+- Yapay zekâ sesi kişinin adını okuyarak teşekkür eder (5 farklı cümleden rastgele biri, ör. *"Sayın Ahmet, güzel hediyeniz için çok teşekkür ederiz."*). Addaki emoji, alt çizgi gibi işaretler okunmaz.
+- Teşekkür sesi **soru ve cevap okumalarıyla çakışmaz**: soru okunuyorsa okuma bitince söylenir; teşekkür sırasında soru okunacaksa en çok birkaç saniye bekler. Yarışma akışı değişmez.
+- Kart, soru ve şıkları kapatmaz; alt bölümün (yorumlar / ödül merdiveni) üzerinde açılır.
+
+**Tekrar sayım engeli:** TikTok aynı olayı iki kez gönderirse (yeniden bağlanma vb.) olay numarasından tanınır ve bir kez sayılır. Seri hediyelerde TikTok adedi birikerek yollar (1, 2, 3…); yalnızca artış sayılır, böylece 10'lu bir gül serisi tam 10 sayılır.
+
+### 🌹 Günün gül hedefi
+- Sol üstte **Günün Gül Hedefi** (varsayılan 5) görünür. Gelen her gül adediyle birlikte kendiliğinden eklenir.
+- Hedefe ulaşınca konfeti, bant ve sesli teşekkür ("Bugünkü gül hedefimize ulaştık…") yapılır; sayı hedefi geçse de saymaya devam eder (ör. 7/5).
+- Sayı `gul_hedef.json` dosyasında tutulur, sunucu kapanıp açılsa da korunur, **gün değişince sıfırlanır**. Panelden **↺ Sıfırla** ile elle de sıfırlanabilir.
+- Hedefi `config.json` → `gulHedefi` ile değiştirebilirsin.
+
 ## Kontrol paneli
 `BASLAT.bat` oyunla birlikte **kontrol panelini** de açar: `http://localhost:3002/panel.html`.
 Telefondan da açılır: siyah pencerede yazan `http://192.168.x.x:3002/panel.html` adresini kullan.
 
 - **➕ Takip İste**, **❤️ Beğeni İste** ve **🎁 Hediye İste** düğmeleri oyun ekranında 3 saniyelik animasyonlu bir popup açar ve sesli anons yapar.
-  - Hediye İste her basışta sırayla başka bir dua okur. Örnek: *"Hediye gönderenlerin Allah dualarını kabul etsin. Hediye gönderenlerin Allah günahlarını affetsin. Âmin."*
+  - Hediye İste her basışta **15 farklı anonstan rastgele birini** okur; aynı anons art arda gelmez. Örnek: *"Bugünkü hedefimiz sadece 5 gül. Dileyen yarışmacılarımız destek olabilir."* Popup'ta günün gül hedefi de görünür.
   - Soru okunurken basarsan okuma durur. Anons bitince kaldığı yerden devam eder.
 - Şık seçme, Kilitle, Vazgeç, Sonraki, Tekrar, Çekil, Başla ve jokerler de panelde var. Oy yüzdeleri panelde canlı görünür.
+- **Hediye Bildirimi** bölümü: **🎉 Hediye Bildirimini Test Et** rastgele bir sahte destekçiyle kartı ve sesli teşekkürü dener (şıklara oy eklemez). **🌹 Seri Gül Testi** aynı kişiden art arda 5 gül gönderir. Gül hedefi sayacı ve son destekçiler burada görünür. Deneme hediyeleri gül hedefini de artırır; yayından önce **↺ Sıfırla**'ya basabilirsin.
 - **Deneme** bölümü: yayın kapalıyken sahte yorum ve hediye göndererek test edebilirsin.
 
 ## Kurulum ve açma
@@ -54,12 +72,14 @@ OBS Tarayıcı kaynağı: 1080×1920, `http://localhost:3002/?temiz=1`. `temiz=1
 | R | Soruyu tekrar oku |
 | N / Boşluk | Sonraki soru |
 | T / L / H | Takip / Beğeni / Hediye iste |
+| G | Hediye bildirimini dene |
 
 ## Ayarlar (`config.json`)
 - `kullaniciAdi`: TikTok kullanıcı adı
 - `sesAdi`: okuyucu ses. Varsayılan `tr-TR-AhmetNeural` (erkek); kadın ses için `tr-TR-EmelNeural`.
 - `sesHizi`: okuma hızı, örn. `"-5%"` ya da `"+5%"`
 - `hediyeOyDegeri`: bir hediyenin kaç oy sayılacağı (varsayılan 5)
+- `gulHedefi`: günün gül hedefi (varsayılan 5)
 - `hediyeler`: A/B/C/D hediyeleri. `id` ya da `isim` (TikTok'taki İngilizce adı) tutarsa sayılır.
 - `signApiKey`: bağlantı sorunu olursa eulerstream.com'dan alınan ücretsiz anahtar
 

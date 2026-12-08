@@ -1,6 +1,6 @@
 // DİNİ MİLYONER — TikTok canlı yayın yarışması
 // Klavye: A-D / 1-4 şık seç, Enter kilitle, Esc vazgeç, R tekrar oku, N / Space sonraki soru
-//         T takip iste, L beğeni iste, H hediye iste
+//         T takip iste, L beğeni iste, H hediye iste, G hediye bildirimi dene
 import { SORULAR } from './sorular.js';
 
 const $ = (s) => document.querySelector(s);
@@ -160,6 +160,7 @@ const EFEKT = {
   joker: () => { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 6; i++) ses(nota(72 + i * 2), t + i * 0.05, 0.3, { tip: 'sine', vol: 0.12, hedef: efektKazanc }); },
   hediye: () => { if (!AC) return; const t = AC.currentTime; [84, 88, 91, 96].forEach((n, i) => ses(nota(n), t + i * 0.06, 0.5, { tip: 'sine', vol: 0.12, hedef: efektKazanc })); },
   popup: () => { if (!AC) return; const t = AC.currentTime; [67, 72, 76, 79, 84].forEach((n, i) => ses(nota(n), t + i * 0.07, 1.2, { tip: 'triangle', vol: 0.13, hedef: efektKazanc })); ses(nota(55), t, 1.4, { tip: 'sine', vol: 0.25, hedef: efektKazanc }); },
+  destek: () => { if (!AC) return; const t = AC.currentTime; [79, 83, 86, 91, 95, 98].forEach((n, i) => ses(nota(n), t + i * 0.08, 1.4, { tip: 'sine', vol: 0.1, hedef: efektKazanc, yanki: true })); [67, 71, 74].forEach((n) => ses(nota(n), t, 1.8, { tip: 'triangle', vol: 0.08, hedef: efektKazanc })); },
   buyukZafer: () => { if (!AC) return; const t = AC.currentTime; [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79, 84]].forEach((ak, i) => ak.forEach((n) => ses(nota(n), t + i * 0.45, 1.4, { tip: 'square', vol: 0.06, hedef: efektKazanc, filtre: 3000 }))); },
 };
 
@@ -172,9 +173,16 @@ function okunus(m) {
 }
 async function konus(metin) {
   if (!SESLENDIR || !metin) return;
-  const no = ++konusmaNo;
   sus(false);
+  const no = ++konusmaNo;
   muzikKis(true);
+  // teşekkür anonsu okunuyorsa üst üste binmesin: bitmesini bekle (en çok 6 sn, sonra kes)
+  if (tesekkurAktif) {
+    await tesekkurBekle(6000);
+    if (no !== konusmaNo) return;
+    if (tesekkurAktif) tesekkurKes();
+    muzikKis(true);
+  }
   try {
     if (location.protocol === 'file:') throw new Error('sunucu yok');
     oynatici.src = '/tts?m=' + encodeURIComponent(okunus(metin));
@@ -231,29 +239,52 @@ const ISTEK = {
   hediye: {
     ikon: '🎁', baslik: 'HEDİYE GÖNDER!',
     metin: () => `<div class="hsira">${HARF.map((h) => { const g = AYAR.hediyeler[h] || {}; return `<div><div class="e">${hediyeIkon(g)}</div>${kacis(g.ad || '')}<br><b>${h}</b></div>`; }).join('')}</div>
-      <p>Hediyen seçtiğin şıkka <b>+${AYAR.hediyeOyDegeri} oy</b> olur!</p><div class="dua" id="popupDua"></div>`,
+      <p>Hediyen seçtiğin şıkka <b>+${AYAR.hediyeOyDegeri} oy</b> olur!</p>
+      <div class="phedef">🌹 Bugünkü gül hedefimiz: <b>${Math.min(GH.sayi, GH.hedef)} / ${GH.hedef}</b>${GH.sayi >= GH.hedef ? ' ✅' : ''}</div><div class="dua" id="popupDua"></div>`,
     tanecik: ['🎁', '🌹', '✨', '💎', '🤲'],
+    rastgele: true, // her basışta 15 anonstan rastgele biri; aynı anons art arda gelmez
     sesler: [
-      'Hediye gönderenlerin Allah dualarını kabul etsin. Hediye gönderenlerin Allah günahlarını affetsin. Âmin.',
-      'Hediye gönderen kardeşlerimizin Allah rızkını bereketli kılsın, dualarını kabul etsin. Âmin.',
-      'Hediye gönderenlerin Allah gönlüne göre versin, günahlarını affetsin. Âmin.',
-      'Hediye gönderenlerden Allah razı olsun. Allah dualarını kabul etsin, sağlık ve huzur versin. Âmin.',
+      'Sevgili yarışmacılarımız, küçük bir gül göndererek yayınımıza destek olabilirsiniz.',
+      'Yarışmamızı beğendiyseniz bir parmak kalp göndererek bize destek olabilirsiniz.',
+      'Bugünkü hedefimiz sadece 5 gül. Dileyen yarışmacılarımız destek olabilir.',
+      'Küçük hediyeleriniz bu güzel yarışmayı sürdürmemize yardımcı oluyor.',
+      'Yayınımıza destek olmak isteyen yarışmacılarımızdan küçük bir gül bekliyoruz.',
+      'Bir gül de sizden gelsin! Katılan herkesten Allah razı olsun.',
+      'Yarışmamız hoşunuza gidiyorsa küçük bir hediyeyle desteğinizi gösterebilirsiniz.',
+      'Hediye gönderen destekçilerimizin isimleri ekranda özel olarak gösterilmektedir.',
+      'Bu güzel bilgi yarışmasına siz de küçük bir hediyeyle destek olabilirsiniz.',
+      'Bakalım bugünkü gül hedefimize ulaşabilecek miyiz?',
+      'Yarışmamızı daha da geliştirmemize küçük hediyelerinizle katkıda bulunabilirsiniz.',
+      'Aramızda yayınımıza bir gülle destek olmak isteyen yarışmacımız var mı?',
+      'Küçük bir parmak kalple yayınımıza destek olabilirsiniz. Herkese teşekkür ediyoruz.',
+      'Desteğiniz bizim için çok kıymetli. Allah hepinizden razı olsun.',
+      'Yarışmamıza katılmak tamamen ücretsizdir. Dileyen izleyicilerimiz küçük hediyelerle destek olabilir.',
     ],
   },
 };
 const istekSira = { takip: 0, begeni: 0, hediye: 0 };
+const istekSon = { takip: -1, begeni: -1, hediye: -1 };
+// sıradaki anons: rastgele olanlarda bir önceki anons tekrar seçilmez
+function istekMetni(tur) {
+  const t = ISTEK[tur];
+  if (!t.rastgele) return t.sesler[istekSira[tur]++ % t.sesler.length];
+  let i = Math.floor(Math.random() * t.sesler.length);
+  if (t.sesler.length > 1 && i === istekSon[tur]) i = (i + 1 + Math.floor(Math.random() * (t.sesler.length - 1))) % t.sesler.length;
+  istekSon[tur] = i;
+  return t.sesler[i];
+}
 const duyuruOynatici = new Audio();
 let popupZaman = null, duyuruNo = 0;
 async function istek(tur) {
   const t = ISTEK[tur]; if (!t) return;
   sesBaslat();
-  const sesMetni = t.sesler[istekSira[tur]++ % t.sesler.length];
+  const sesMetni = istekMetni(tur);
   const p = $('#popup');
   p.className = tur;
   p.querySelector('.ikon').textContent = t.ikon;
   p.querySelector('h2').textContent = t.baslik;
   p.querySelector('.icerik').innerHTML = tur === 'hediye' ? t.metin() : `<p>${t.metin()}</p>`;
-  const dua = $('#popupDua'); if (dua) dua.textContent = '🤲 ' + sesMetni.replace(/\s*Âmin\.?$/, '') + ' Âmin 🤲';
+  const dua = $('#popupDua'); if (dua) dua.textContent = '✨ ' + sesMetni + ' ✨';
   void p.offsetWidth; p.classList.add('acik');
   EFEKT.popup(); tanecikYagdir(t.tanecik, tur === 'begeni' ? 46 : 26);
   const sure = p.querySelector('.sure');
@@ -270,8 +301,15 @@ async function istek(tur) {
   popupZaman = setTimeout(() => { if (no === duyuruNo) p.classList.remove('acik'); }, kalan + 300);
 }
 // duyuru sesi: soru okunuyorsa durdurur, duyurudan sonra kaldığı yerden devam eder
+let duyuruAktif = false, duyuruJeton = 0;
 async function duyuru(metin) {
   if (!SESLENDIR) return bekle(3000);
+  const jeton = ++duyuruJeton;
+  duyuruAktif = true;
+  try { await duyuruOku(metin); } finally { if (jeton === duyuruJeton) duyuruAktif = false; }
+}
+async function duyuruOku(metin) {
+  if (tesekkurAktif) { await tesekkurBekle(5000); if (tesekkurAktif) tesekkurKes(); }
   const anaCaliyordu = !oynatici.paused && !oynatici.ended;
   if (anaCaliyordu) oynatici.pause();
   const tarayiciCaliyordu = 'speechSynthesis' in window && speechSynthesis.speaking;
@@ -308,6 +346,203 @@ function tanecikYagdir(liste, n) {
 }
 // sesler anında çalsın diye: tüm duyuruları sunucuda önceden hazırlat
 function duyurulariHazirla() { for (const t of Object.values(ISTEK)) t.sesler.forEach((s, i) => setTimeout(() => onYukle(s), 400 * i)); }
+
+// ------------------------------------------------------------ teşekkür sesi (soru/cevap okumasıyla ve duyurularla çakışmaz)
+// Teşekkürler sıraya girer; ancak soru okunmuyor ve duyuru yapılmıyorken seslendirilir.
+// Bu sırada soru okunmaya başlarsa soru, teşekkürün bitmesini bekler (en çok 6 sn).
+const tesekkurOynatici = new Audio();
+const tesekkurKuyruk = [];
+const tesekkurBitti = new Set();
+let tesekkurAktif = false, tesekkurTarayicida = false, tesekkurDonuyor = false;
+function anaSesMesgul() {
+  const tarayici = 'speechSynthesis' in window && speechSynthesis.speaking && !tesekkurTarayicida;
+  return duyuruAktif || tarayici || (!oynatici.paused && !oynatici.ended);
+}
+function tesekkurBekle(ms) {
+  if (!tesekkurAktif) return Promise.resolve();
+  return new Promise((ok) => { const f = () => { clearTimeout(z); tesekkurBitti.delete(f); ok(); }; const z = setTimeout(f, ms); tesekkurBitti.add(f); });
+}
+function tesekkurKes() {
+  try { tesekkurOynatici.pause(); } catch {}
+  tesekkurOynatici.onended?.();
+  if (tesekkurTarayicida && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+function tesekkurSoyle(metin) {
+  if (!SESLENDIR || !metin) return;
+  tesekkurKuyruk.push({ metin, t: Date.now() });
+  if (tesekkurKuyruk.length > 4) tesekkurKuyruk.splice(0, tesekkurKuyruk.length - 4); // çok hediye gelirse en yenileri kalsın
+  onYukle(metin);
+  tesekkurDongusu();
+}
+async function tesekkurDongusu() {
+  if (tesekkurDonuyor) return;
+  tesekkurDonuyor = true;
+  try {
+    while (tesekkurKuyruk.length) {
+      const bas = Date.now();
+      while (anaSesMesgul() && Date.now() - bas < 60000) await bekle(250);
+      const is = tesekkurKuyruk.shift();
+      if (!is || Date.now() - is.t > 45000) continue; // çok bekleyen teşekkür artık geçti
+      await tesekkurOku(is.metin);
+      await bekle(300);
+    }
+  } finally { tesekkurDonuyor = false; }
+}
+async function tesekkurOku(metin) {
+  tesekkurAktif = true;
+  muzikKis(true);
+  try {
+    if (location.protocol === 'file:') throw new Error('sunucu yok');
+    tesekkurOynatici.src = '/tts?m=' + encodeURIComponent(okunus(metin));
+    await Promise.race([
+      new Promise((ok, hata) => { tesekkurOynatici.onended = ok; tesekkurOynatici.onerror = () => hata(new Error('tts')); tesekkurOynatici.play().catch(hata); }),
+      bekle(12000),
+    ]);
+  } catch {
+    if ('speechSynthesis' in window && !speechSynthesis.speaking && !anaSesMesgul()) {
+      tesekkurTarayicida = true;
+      try { await Promise.race([tarayiciSesi(okunus(metin)), bekle(10000)]); } finally { tesekkurTarayicida = false; }
+    }
+  } finally {
+    try { tesekkurOynatici.pause(); } catch {}
+    tesekkurOynatici.onended = null;
+    tesekkurAktif = false;
+    [...tesekkurBitti].forEach((f) => f());
+    if (!anaSesMesgul()) muzikKis(false);
+  }
+}
+
+// ------------------------------------------------------------ DEĞERLİ DESTEKÇİMİZ: otomatik hediye bildirimi
+// Her hediye 5 sn'lik altın renkli bir teşekkür kartı açar. Birden çok hediye sırayla gösterilir.
+// Aynı kişinin aynı hediyesi seri gelirse (×1, ×2, ×3 ...) tek kartta toplanır, adet canlı artar.
+const DESTEK_SURE = 5000;
+const TESEKKURLER = [
+  (a) => `Sayın ${a}, güzel hediyeniz için çok teşekkür ederiz.`,
+  (a) => `${a}, değerli desteğiniz için teşekkür ediyoruz.`,
+  (a) => `${a} yarışmamıza destek oldu. Çok teşekkür ederiz.`,
+  (a) => `Güzel hediyeniz için teşekkürler, ${a}.`,
+  (a) => `${a}, desteğiniz bizi çok mutlu etti.`,
+];
+let sonTesekkur = -1;
+function tesekkurMetni(ad) {
+  let i = Math.floor(Math.random() * TESEKKURLER.length);
+  if (i === sonTesekkur) i = (i + 1 + Math.floor(Math.random() * (TESEKKURLER.length - 1))) % TESEKKURLER.length;
+  sonTesekkur = i;
+  return TESEKKURLER[i](ad);
+}
+// kullanıcı adını sesli okunabilir hale getir (emoji, simge, alt çizgi vb. temizlenir)
+function okunacakAd(k) {
+  const temizle = (x) => String(x || '').normalize('NFKC').replace(/[\p{Extended_Pictographic}\p{S}\u200d\ufe0f]/gu, ' ')
+    .replace(/[_.\-|~*#@+=/\\]+/g, ' ').replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
+  let a = temizle(k.ad);
+  if (a.replace(/[^\p{L}]/gu, '').length < 2) a = temizle(k.kadi) || a;
+  if (!a) return 'değerli izleyicimiz';
+  return a.length > 32 ? a.slice(0, 32).replace(/\s\S*$/, '') || a.slice(0, 32) : a;
+}
+// sık gelen hediyelerin Türkçe adları (config.json'daki hediyeler ayrıca kendi adıyla görünür)
+const HEDIYE_TR = { rose: 'Gül', fingerheart: 'Parmak Kalp', icecreamcone: 'Dondurma', tiktok: 'TikTok', heartme: 'Kalbim', handhearts: 'El Kalp',
+  doughnut: 'Donut', perfume: 'Parfüm', galaxy: 'Galaksi', lion: 'Aslan', universe: 'Evren', gg: 'GG', friendshipnecklace: 'Dostluk Kolyesi',
+  heart: 'Kalp', sunglasses: 'Güneş Gözlüğü', cap: 'Şapka', confetti: 'Konfeti', lovebang: 'Aşk Patlaması', moneygun: 'Para Tabancası' };
+const sadeAd = (x) => String(x || '').toLocaleLowerCase('en').replace(/[^a-z0-9]/g, '');
+function destekHediyesi(m) {
+  const i = HARF.indexOf(m.harf);
+  if (i >= 0) { const g = AYAR.hediyeler[m.harf] || {}; return { ad: g.ad || m.hediyeAd || 'Hediye', resim: m.resim || g.resim || '', emoji: g.emoji || '🎁' }; }
+  const conf = Object.values(AYAR.hediyeler).find((g) => sadeAd(g.isim) && sadeAd(g.isim) === sadeAd(m.hediyeAd));
+  return { ad: conf?.ad || HEDIYE_TR[sadeAd(m.hediyeAd)] || m.hediyeAd || 'Hediye', resim: m.resim || conf?.resim || '', emoji: conf?.emoji || (sadeAd(m.hediyeAd) === 'rose' ? '🌹' : '🎁') };
+}
+const destekKuyruk = [];
+let destekSimdi = null, destekZaman = null, destekBitis = 0;
+function destekBildir(m) {
+  const k = m.kullanici || {};
+  const adet = Math.max(1, Number(m.adet) || 1);
+  const anahtar = `${k.id || k.ad}|${m.giftId || sadeAd(m.hediyeAd) || m.harf || ''}`;
+  // aynı kişinin aynı hediyesi ekranda ya da sırada: adedi topla
+  if (destekSimdi && destekSimdi.anahtar === anahtar && !destekSimdi.kapaniyor) {
+    destekSimdi.adet += adet; destekAdetCiz(true);
+    if (destekBitis - performance.now() < 1800) destekZamanla(1800); // seri sürerken kart hemen kapanmasın
+    return;
+  }
+  const bekleyen = destekKuyruk.find((x) => x.anahtar === anahtar);
+  if (bekleyen) { bekleyen.adet += adet; return; }
+  destekKuyruk.push({ anahtar, kullanici: k, hediye: destekHediyesi(m), adet });
+  if (destekKuyruk.length > 40) destekKuyruk.splice(0, destekKuyruk.length - 40);
+  if (!destekSimdi) destekSonraki();
+}
+function destekZamanla(ms) {
+  clearTimeout(destekZaman);
+  destekBitis = performance.now() + ms;
+  const bar = $('#destek .d-sure');
+  bar.getAnimations().forEach((a) => a.cancel());
+  bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' });
+  destekZaman = setTimeout(destekKapat, ms);
+}
+function destekAdetCiz(vurgu) {
+  const el = $('#destek .d-adet'); if (!el || !destekSimdi) return;
+  el.textContent = '×' + destekSimdi.adet;
+  if (vurgu) { el.classList.remove('vur'); void el.offsetWidth; el.classList.add('vur'); }
+}
+function destekSonraki() {
+  const d = destekKuyruk.shift();
+  if (!d) { destekSimdi = null; return; }
+  destekSimdi = d;
+  const k = d.kullanici, g = d.hediye;
+  const el = $('#destek');
+  el.querySelector('.d-avatar .foto').innerHTML = k.avatar ? `<img src="${kacis(k.avatar)}" referrerpolicy="no-referrer" alt="">` : `<span>${kacis((k.ad || '?').trim()[0]?.toLocaleUpperCase('tr-TR') || '?')}</span>`;
+  const img = el.querySelector('.d-avatar img'); if (img) img.onerror = () => { img.replaceWith(Object.assign(document.createElement('span'), { textContent: (k.ad || '?').trim()[0]?.toLocaleUpperCase('tr-TR') || '?' })); };
+  el.querySelector('.d-ad').textContent = k.ad || 'İzleyici';
+  el.querySelector('.d-kadi').textContent = k.kadi && k.kadi !== k.ad ? '@' + k.kadi : '';
+  el.querySelector('.d-ikon').innerHTML = g.resim ? `<img src="${kacis(g.resim)}" referrerpolicy="no-referrer" alt="">` : kacis(g.emoji || '🎁');
+  el.querySelector('.d-hadi').textContent = g.ad;
+  destekAdetCiz(false);
+  el.querySelector('.d-ad').style.fontSize = (k.ad || '').length > 18 ? '46px' : (k.ad || '').length > 12 ? '54px' : '62px';
+  el.classList.remove('acik', 'kapan'); void el.offsetWidth; el.classList.add('acik');
+  destekPirilti();
+  sesBaslat(); EFEKT.destek();
+  destekZamanla(DESTEK_SURE);
+  tesekkurSoyle(tesekkurMetni(okunacakAd(k)));
+  durumGonder({ destek: { ad: k.ad || 'İzleyici', hediye: g.ad, adet: d.adet } });
+}
+function destekKapat() {
+  const el = $('#destek');
+  if (destekSimdi) destekSimdi.kapaniyor = true;
+  el.classList.add('kapan');
+  setTimeout(() => { el.classList.remove('acik', 'kapan'); destekSimdi = null; destekSonraki(); }, 480);
+}
+// kartın çevresinde altın parıltılar
+function destekPirilti() {
+  const kutu = $('#destek .d-pirilti'); kutu.innerHTML = '';
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('i');
+    p.textContent = i % 3 ? '✦' : '✧';
+    p.style.left = Math.random() * 100 + '%'; p.style.top = Math.random() * 100 + '%';
+    p.style.fontSize = 16 + Math.random() * 30 + 'px';
+    kutu.appendChild(p);
+    p.animate([{ opacity: 0, transform: 'scale(.2) rotate(0deg)' }, { opacity: 1, transform: 'scale(1.2) rotate(90deg)', offset: .5 }, { opacity: 0, transform: 'scale(.2) rotate(180deg)' }],
+      { duration: 1200 + Math.random() * 1200, delay: Math.random() * 3800, iterations: 1, fill: 'both' });
+  }
+}
+
+// ------------------------------------------------------------ günün gül hedefi (sunucuda tutulur, gelen güllerle otomatik artar)
+const GH = { sayi: 0, hedef: 5 };
+function gulHedefCiz(artis = 0) {
+  const el = $('#gulHedef'); if (!el) return;
+  const tamam = GH.sayi >= GH.hedef;
+  const slot = Math.min(GH.hedef, 10), dolu = Math.min(slot, Math.floor((Math.min(GH.sayi, GH.hedef) / GH.hedef) * slot));
+  el.querySelector('.gh-guller').innerHTML = Array.from({ length: slot }, (_, i) => `<span class="${i < dolu ? 'dolu' : ''} ${artis && i < dolu && i >= dolu - artis ? 'yeni' : ''}">🌹</span>`).join('');
+  el.querySelector('.gh-say').innerHTML = `<b>${GH.sayi}</b>/${GH.hedef}`;
+  el.querySelector('.gh-ust').textContent = tamam ? '✅ GÜL HEDEFİ TAMAM' : '🌹 GÜNÜN GÜL HEDEFİ';
+  el.classList.toggle('tamam', tamam);
+  if (artis) { el.classList.remove('vur'); void el.offsetWidth; el.classList.add('vur'); }
+}
+function gulHedefGeldi(m) {
+  GH.sayi = Math.max(0, Number(m.sayi) || 0); GH.hedef = Math.max(1, Number(m.hedef) || 5);
+  gulHedefCiz(Math.max(0, Number(m.artis) || 0));
+  if (m.ulasti) {
+    konfeti(160);
+    bant('🌹 Bugünkü gül hedefimize ulaştık! 🤲', 5000);
+    tesekkurSoyle('Elhamdülillah, bugünkü gül hedefimize ulaştık! Destek olan herkesten Allah razı olsun.');
+  }
+}
 
 // ------------------------------------------------------------ çizim
 function merdivenCiz() {
@@ -406,6 +641,7 @@ function hediyeGeldi(m) {
   if (akis.length > 6) akis.length = 6;
   akisCiz();
   EFEKT.hediye?.();
+  destekBildir(m); // DEĞERLİ DESTEKÇİMİZ kartı + sesli teşekkür
   if (i < 0) return;
   const acik = ['okuyor', 'bekliyor', 'secili'].includes(O.hal) && !O.silinen.has(i) && !O.elenen.has(i);
   const kart = $('#hk' + m.harf);
@@ -638,6 +874,7 @@ function baglan() {
     const m = JSON.parse(e.data);
     if (m.type === 'yorum') yorumGeldi(m);
     else if (m.type === 'hediye') hediyeGeldi(m);
+    else if (m.type === 'gulHedef') gulHedefGeldi(m);
     else if (m.type === 'durum') {
       const d = $('#durum'); d.className = m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '';
       const sp = d.querySelector('span'); delete sp.dataset.ad;
@@ -652,6 +889,7 @@ function baglan() {
         basla: () => { if (['giris', 'bitti'].includes(O.hal)) yeniOyun(); },
         cekil: () => cekil(true), joker50, jokerCift, jokerDegis,
         istek: () => istek(m.deger),
+        destekTest: () => destekTest(),
         durumIste: () => durumGonder(),
       })[m.komut]?.();
     }
@@ -666,10 +904,12 @@ async function ayarYukle() {
     if (a.hediyeler) for (const h of HARF) if (a.hediyeler[h]) AYAR.hediyeler[h] = { ...AYAR.hediyeler[h], ...a.hediyeler[h] };
     if (a.hediyeOyDegeri) AYAR.hediyeOyDegeri = Number(a.hediyeOyDegeri);
     if (a.kullanici) AYAR.kullanici = a.kullanici;
+    if (a.gulHedefi) { GH.hedef = Number(a.gulHedefi) || GH.hedef; gulHedefCiz(); }
     hediyeKartlariCiz();
   } catch {}
 }
 hediyeKartlariCiz();
+gulHedefCiz();
 ayarYukle();
 if (location.protocol !== 'file:') kullanilanYukle();
 baglan();
@@ -689,6 +929,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLocaleUpperCase('tr-TR');
   const ist = { T: 'takip', L: 'begeni', H: 'hediye' }[k];
   if (ist) return istek(ist);
+  if (k === 'G') return destekTest();
   if (O.hal === 'giris' || O.hal === 'bitti') { if (k === 'ENTER' || k === ' ') { e.preventDefault(); yeniOyun(); } return; }
   const i = HARF.indexOf(k) >= 0 ? HARF.indexOf(k) : ['1', '2', '3', '4'].indexOf(k);
   if (i >= 0) sec(i);
@@ -697,5 +938,15 @@ addEventListener('keydown', (e) => {
   else if (k === 'R') $('#bTekrar').click();
   else if (k === 'N' || k === ' ') { e.preventDefault(); sonraki(); }
 });
+// klavyeden (G) hediye bildirimi denemesi: sunucu üzerinden gerçek hediye yolunu izler
+function destekTest() {
+  const adlar = ['Ahmet_34', 'Zeynep.nur', 'Yusuf 🌙', 'ayse_hanim', 'Mehmet Ali', 'Fatma🌹', 'Ömer.Faruk', 'Elif_Su'];
+  const ad = adlar[Math.floor(Math.random() * adlar.length)];
+  const h = ['A', 'A', 'A', 'D', 'B', 'C'][Math.floor(Math.random() * 6)];
+  const g = AYAR.hediyeler[h] || {};
+  const m = { type: 'hediye', kullanici: { id: 'test-' + ad, ad, kadi: ad.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9_.ğüşıöç]/g, ''), avatar: '' }, harf: null,
+    giftId: g.id || '', hediyeAd: g.isim || g.ad || 'Rose', adet: [1, 1, 1, 3, 5, 10][Math.floor(Math.random() * 6)] };
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else hediyeGeldi(m);
+}
 merdivenCiz();
-window.oyun = { O, yorumGeldi, hediyeGeldi, istek, kilitle, sec, sonraki };
+window.oyun = { O, yorumGeldi, hediyeGeldi, istek, kilitle, sec, sonraki, destekBildir, destekTest, gulHedefGeldi };

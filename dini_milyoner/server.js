@@ -3,6 +3,7 @@
 // - Soruları yapay zekâ sesiyle (Microsoft Edge neural TTS) mp3'e çevirir: /tts?m=metin
 // - TikTok canlı yayın yorumlarını dinler; A/B/C/D yazanların oyunu oyun ekranına iletir
 // - TikTok hediyelerini dinler; config.json'daki A/B/C/D hediyeleri o şıkka oy olarak sayılır
+// - Her hediyede oyun ekranında "DEĞERLİ DESTEKÇİMİZ" teşekkür bildirimi açılır, günün gül hedefi güncellenir
 // Kullanım:  npm start            ya da   node server.js @kullaniciadi
 import express from 'express';
 import http from 'node:http';
@@ -40,7 +41,22 @@ function hediyeHarfi(id, ad) {
   }
   return null;
 }
-app.get('/ayar', (req, res) => res.json({ hediyeler: HEDIYELER, hediyeOyDegeri: HEDIYE_OY, kullanici: kullaniciAdi }));
+app.get('/ayar', (req, res) => res.json({ hediyeler: HEDIYELER, hediyeOyDegeri: HEDIYE_OY, kullanici: kullaniciAdi, gulHedefi: GUL_HEDEF }));
+
+// ---------------------------------------------------------------- günün gül hedefi
+// Gelen her gül (seri gönderimler dahil, adediyle) sayılır. Sayı gul_hedef.json'da tutulur, gün değişince sıfırlanır.
+const GUL_HEDEF = Math.max(1, Number(config.gulHedefi || 5));
+const GUL = { id: Number(config.gulHediyeId || HEDIYELER.A?.id || 5655), adlar: ['rose', 'gül', 'gul', sade(HEDIYELER.A?.isim), sade(HEDIYELER.A?.ad)].filter(Boolean) };
+const gulMu = (id, ad) => (id != null && id !== '' && Number(id) === GUL.id) || (!!ad && GUL.adlar.includes(sade(ad)));
+const GUL_DOSYA = path.join(KLASOR, 'gul_hedef.json');
+const bugun = () => new Date().toLocaleDateString('sv-SE'); // YYYY-AA-GG (yerel saat)
+let gulSayac = { tarih: bugun(), sayi: 0 };
+try { const g = JSON.parse(fs.readFileSync(GUL_DOSYA, 'utf8')); if (g?.tarih === bugun()) gulSayac = { tarih: g.tarih, sayi: Math.max(0, Number(g.sayi) || 0) }; } catch { /* ilk çalıştırma */ }
+const gulKaydet = () => fs.writeFile(GUL_DOSYA, JSON.stringify(gulSayac), () => {});
+function gulDurumu(ek = {}) {
+  if (gulSayac.tarih !== bugun()) { gulSayac = { tarih: bugun(), sayi: 0 }; gulKaydet(); }
+  return { type: 'gulHedef', sayi: gulSayac.sayi, hedef: GUL_HEDEF, ...ek };
+}
 
 // ---------------------------------------------------------------- sorulmuş sorular (tekrar etmesin)
 // kullanilan.json dosyasında tutulur: sunucu kapanıp açılsa da, OBS ya da tarayıcı değişse de aynı soru
@@ -121,11 +137,18 @@ let sonOyunDurumu = null;
 wss.on('connection', (ws) => {
   ws.send(JSON.stringify(durum));
   if (sonOyunDurumu) ws.send(JSON.stringify(sonOyunDurumu));
+  ws.send(JSON.stringify(gulDurumu()));
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
     if (!m) return;
     // test yorumları / test hediyeleri / kontrol paneli komutları
-    if (m.type === 'yorum' || m.type === 'komut' || m.type === 'hediye') yayinla({ ...m, test: true });
+    if (m.type === 'yorum' || m.type === 'komut') yayinla({ ...m, test: true });
+    else if (m.type === 'hediye') { // panelden deneme hediyesi: gerçek hediyeyle aynı yoldan geçer
+      const k = m.kullanici || {};
+      hediyeYayinla({ kullanici: { id: String(k.id || 'test'), ad: String(k.ad || 'Deneme'), kadi: String(k.kadi || ''), avatar: String(k.avatar || '') },
+        harf: HEDIYELER[m.harf] ? m.harf : null, giftId: m.giftId ?? HEDIYELER[m.harf]?.id ?? '', hediyeAd: String(m.hediyeAd || ''), adet: m.adet,
+        resim: String(m.resim || ''), elmas: Number(m.elmas) || 0, seri: `test|${Math.random()}`, seriBitti: true, test: true });
+    } else if (m.type === 'gulHedefSifirla') { gulSayac = { tarih: bugun(), sayi: 0 }; gulKaydet(); yayinla(gulDurumu()); }
     else if (m.type === 'oyunDurum') { sonOyunDurumu = m; yayinla(m); } // oyun ekranından panele
   });
 });
@@ -142,12 +165,14 @@ function kisi(d) {
   const u = d?.user || {};
   const r = (o) => o?.urlList?.[0] || o?.url?.[0];
   return {
-    id: String(u.userId ?? u.uniqueId ?? u.displayId ?? Math.random()),
+    id: String(u.userId || u.id || u.uniqueId || u.displayId || Math.random()),
     ad: u.nickname || u.uniqueId || u.displayId || 'İzleyici',
+    kadi: u.uniqueId || u.displayId || '', // @kullanıcı adı
     avatar: r(u.avatarThumb) || r(u.avatarMedium) || r(u.avatarLarge) || '',
   };
 }
-const seriler = new Map();
+// TikTok'un hediye listesi (id -> ad, tip, resim): olayda eksik gelen bilgiler buradan tamamlanır
+const hediyeListesi = new Map();
 // köşelerdeki kartlarda gerçek TikTok hediye resimleri görünsün (alınamazsa emoji kalır)
 async function hediyeResimleriniAl(c) {
   try {
@@ -155,12 +180,76 @@ async function hediyeResimleriniAl(c) {
     if (!Array.isArray(liste)) return;
     const resimler = {};
     for (const g of liste) {
+      const gr = g.image?.url_list?.[0] || g.image?.urlList?.[0] || g.icon?.url_list?.[0] || '';
+      hediyeListesi.set(String(g.id), { ad: g.name || '', tip: g.type, resim: gr, elmas: g.diamond_count ?? g.diamondCount });
       const harf = hediyeHarfi(g.id, g.name);
       const url = g.image?.url_list?.[0] || g.image?.urlList?.[0] || g.icon?.url_list?.[0] || '';
       if (harf && url && !resimler[harf]) resimler[harf] = url;
     }
     if (Object.keys(resimler).length) { durum = { ...durum, hediyeResimleri: resimler }; yayinla(durum); }
   } catch (e) { console.log('Hediye resimleri alınamadı (önemli değil):', e?.message || e); }
+}
+// ---------------------------------------------------------------- TikTok hediye olayları
+// - Aynı olay iki kez gelirse (yeniden bağlanma, tekrar gönderim) msgId ile ayıklanır, iki kez sayılmaz.
+// - Seri gönderilebilen hediyelerde (gül, parmak kalp...) TikTok adedi BİRİKEREK gönderir (1, 2, 3 ... 10):
+//   yalnızca artış sayılır, böylece 10'lu bir seri tam 10 hediye sayılır.
+const gorulenOlaylar = new Map(); // anahtar -> zaman
+function dahaOnceGeldi(anahtar, sureMs = 10 * 60 * 1000) {
+  const simdi = Date.now();
+  if (gorulenOlaylar.has(anahtar) && simdi - gorulenOlaylar.get(anahtar) < sureMs) return true;
+  gorulenOlaylar.set(anahtar, simdi);
+  if (gorulenOlaylar.size > 5000) for (const [k, t] of gorulenOlaylar) { if (simdi - t > sureMs || gorulenOlaylar.size > 4000) gorulenOlaylar.delete(k); else break; }
+  return false;
+}
+const seriler = new Map(); // kullanıcı|hediye|grup -> { sayi, t }
+function hediyeOlayi(d) {
+  const det = d.gift || d.giftDetails || {};
+  const giftId = String(d.giftId ?? det.id ?? '');
+  const liste = hediyeListesi.get(giftId) || {};
+  const ext = d.extendedGiftInfo || {};
+  const ad = det.name || det.giftName || d.giftName || ext.name || liste.ad || '';
+  const tip = det.type ?? det.giftType ?? d.giftType ?? ext.type ?? liste.tip;
+  const sayi = Math.max(1, Number(d.repeatCount) || Number(d.comboCount) || 1);
+  const seriBitti = !!Number(d.repeatEnd);
+  const k = kisi(d);
+
+  // 1) tekrar gelen olayı ayıkla
+  const msgId = d.common?.msgId || d.msgId;
+  const olayAnahtari = msgId ? `m:${msgId}` : `o:${k.id}|${giftId}|${d.groupId || ''}|${sayi}|${seriBitti ? 1 : 0}`;
+  if (dahaOnceGeldi(olayAnahtari, msgId ? 10 * 60 * 1000 : 4000)) return;
+
+  // 2) adedi hesapla
+  let adet = sayi;
+  const seriOlabilir = tip === 1 || tip == null; // tip bilinmiyorsa güvenli taraf: seri gibi davran
+  if (seriOlabilir) {
+    const anahtar = `${k.id}|${giftId}|${d.groupId || ''}`;
+    const simdi = Date.now();
+    const onceki = seriler.get(anahtar);
+    const oncekiSayi = onceki && simdi - onceki.t < 60000 ? onceki.sayi : 0;
+    if (sayi > oncekiSayi) adet = sayi - oncekiSayi;          // seri devam ediyor: sadece artış
+    else if (seriBitti) adet = 0;                              // serinin kapanış mesajı: zaten sayıldı
+    else adet = sayi;                                          // aynı hediye yeniden gönderildi (yeni seri)
+    if (seriBitti) seriler.delete(anahtar); else seriler.set(anahtar, { sayi, t: simdi });
+    if (seriler.size > 2000) for (const [a, v] of seriler) { if (simdi - v.t > 60000) seriler.delete(a); }
+  }
+  if (adet <= 0) return;
+
+  const resim = det.image?.urlList?.[0] || det.image?.url_list?.[0] || det.giftImage?.giftPictureUrl || det.giftImage?.urlList?.[0]
+    || d.giftPictureUrl || ext.image?.url_list?.[0] || liste.resim || '';
+  const elmas = Number(det.diamondCount ?? ext.diamond_count ?? liste.elmas) || 0;
+  hediyeYayinla({ kullanici: k, giftId, hediyeAd: ad, adet, resim, elmas, seri: `${k.id}|${giftId}|${d.groupId || ''}`, seriBitti });
+}
+// gerçek ya da test hediyesi: oyun ekranına/panele ilet, gül hedefini güncelle
+function hediyeYayinla(h) {
+  const harf = h.harf !== undefined ? h.harf : hediyeHarfi(h.giftId, h.hediyeAd);
+  const adet = Math.max(1, Math.min(10000, Number(h.adet) || 1));
+  yayinla({ ...h, type: 'hediye', harf, adet });
+  console.log(`🎁 ${h.kullanici?.ad || 'İzleyici'}: ${h.hediyeAd || 'hediye'} x${adet}${harf ? ' → ' + harf : ''}${h.test ? ' (deneme)' : ''}`);
+  if (gulMu(h.giftId, h.hediyeAd) || (harf && HEDIYELER[harf] && gulMu(HEDIYELER[harf].id, HEDIYELER[harf].isim))) {
+    const once = gulDurumu().sayi;
+    gulSayac.sayi = once + adet; gulKaydet();
+    yayinla(gulDurumu({ artis: adet, ulasti: once < GUL_HEDEF && gulSayac.sayi >= GUL_HEDEF }));
+  }
 }
 let zamanlayici = null;
 function tekrarDene(sn) { clearTimeout(zamanlayici); zamanlayici = setTimeout(baglan, sn * 1000); console.log(`  ${sn} sn sonra tekrar denenecek...`); }
@@ -179,27 +268,7 @@ async function baglan() {
     yayinla({ type: 'yorum', kullanici: kisi(d), yorum, oy: oyCoz(yorum) });
   });
   c.on(WebcastEvent.GIFT, (d) => {
-    try {
-      const det = d.giftDetails || d;
-      const giftId = d.giftId ?? det.id;
-      const ad = det.giftName || d.giftName || d.extendedGiftInfo?.name || '';
-      const tip = det.giftType ?? d.giftType;
-      const sayi = Number(d.repeatCount) || 1;
-      const k = kisi(d);
-      // seri gönderilebilen hediyelerde (tip 1) sayı birikerek gelir: sadece artışı say
-      let adet = sayi;
-      if (tip === 1) {
-        const anahtar = `${k.id}|${giftId}|${d.groupId || ''}`;
-        adet = sayi - (seriler.get(anahtar) || 0);
-        if (d.repeatEnd) seriler.delete(anahtar); else seriler.set(anahtar, sayi);
-        if (seriler.size > 2000) seriler.delete(seriler.keys().next().value);
-      }
-      if (adet <= 0) return;
-      const harf = hediyeHarfi(giftId, ad);
-      const resim = det.giftImage?.giftPictureUrl || d.giftPictureUrl || d.extendedGiftInfo?.image?.url_list?.[0] || '';
-      yayinla({ type: 'hediye', kullanici: k, harf, adet, hediyeAd: ad, resim });
-      console.log(`🎁 ${k.ad}: ${ad} x${adet}${harf ? ' → ' + harf : ''}`);
-    } catch (e) { console.error('Hediye okunamadı:', e?.message || e); }
+    try { hediyeOlayi(d); } catch (e) { console.error('Hediye okunamadı:', e?.message || e); }
   });
   c.on(WebcastEvent.ROOM_USER, (d) => { if (d?.viewerCount != null) yayinla({ type: 'izleyici', sayi: Number(d.viewerCount) }); });
   c.on(WebcastEvent.STREAM_END, () => { durumGuncelle('kapali', 'Yayın bitti'); tekrarDene(30); });
@@ -229,6 +298,7 @@ server.listen(PORT, () => {
   for (const ip of ipler) console.log(`Telefonda panel: http://${ip}:${PORT}/panel.html   (aynı Wi-Fi)`);
   console.log('Hediyeler      : ' + Object.entries(HEDIYELER).map(([h, g]) => `${h}=${g.ad}`).join('  ') + `  (1 hediye = ${HEDIYE_OY} oy)`);
   console.log(`Ses            : ${SES_ADI}`);
+  console.log(`Gül hedefi     : ${gulDurumu().sayi}/${GUL_HEDEF} (bugün)`);
   console.log('');
   if (!kullaniciAdi) console.log('⚠ TikTok kullanıcı adı yok -> yorum oylaması kapalı (test modu).');
   baglan();

@@ -44,6 +44,16 @@
   .test button { padding: 10px 4px; font-size: 15px; }
   details summary { cursor: pointer; color: #aab4ee; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
   .not { font-size: 12px; color: #8f9ad6; margin-top: 8px; line-height: 1.4; }
+  .destek { background: linear-gradient(#fff0b0, #f5c542 45%, #b9821a); box-shadow: 0 4px 0 #6a4300; color: #2a1800; }
+  #gulKutu { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 800; }
+  #gulKutu .cubuk { flex: 1; height: 14px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #gulKutu .cubuk i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff5f87, #f5c542); transition: width .4s; }
+  #gulKutu b { color: var(--altin); }
+  #gulKutu button { padding: 8px 12px; font-size: 14px; }
+  #sonDestek { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  #sonDestek div { display: flex; gap: 8px; align-items: center; background: rgba(245,197,66,.1); border-radius: 10px; padding: 6px 10px; }
+  #sonDestek .a { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  #sonDestek .h { color: var(--altin); font-weight: 800; white-space: nowrap; }
   #bildirim { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: #000c; border: 2px solid var(--altin); padding: 10px 18px; border-radius: 30px; font-weight: 800; transition: transform .3s; }
   #bildirim.acik { transform: translateX(-50%) translateY(0); }
 </style>
@@ -61,6 +71,17 @@
     <button class="begeni" data-istek="begeni"><span class="b">❤️</span>Beğeni İste</button>
     <button class="hediye" data-istek="hediye"><span class="b">🎁</span>Hediye İste</button>
   </div>
+</section>
+
+<section>
+  <h3>HEDİYE BİLDİRİMİ · DEĞERLİ DESTEKÇİMİZ</h3>
+  <div class="izgara i2">
+    <button class="destek" id="destekTest"><span class="b">🎉</span>Hediye Bildirimini Test Et</button>
+    <button class="gri" id="destekSeri"><span class="b">🌹</span>Seri Gül Testi (×5)</button>
+  </div>
+  <div id="gulKutu"><span>🌹 Gül hedefi</span><span class="cubuk"><i></i></span><span id="gulSay"><b>0</b>/5</span><button class="gri" id="gulSifirla">↺ Sıfırla</button></div>
+  <div id="sonDestek"></div>
+  <div class="not">Yayında biri hediye gönderince oyun ekranında 5 sn'lik teşekkür kartı açılır ve adı sesli okunur. Test hediyeleri gül hedefini de artırır; yayından önce <b>Sıfırla</b>'ya basabilirsiniz.</div>
 </section>
 
 <section>
@@ -92,7 +113,7 @@
     <summary>DENEME (yayın kapalıyken test et)</summary>
     <div class="izgara i4" style="margin-top:10px" id="testHediye"></div>
     <div class="izgara i4" style="margin-top:10px" id="testYorum"></div>
-    <div class="not">Klavye kısayolları (oyun ekranında): T takip · L beğeni · H hediye · A-D şık · Enter kilitle · N sonraki</div>
+    <div class="not">Klavye kısayolları (oyun ekranında): T takip · L beğeni · H hediye · G hediye bildirimi dene · A-D şık · Enter kilitle · N sonraki</div>
   </details>
 </section>
 <div id="bildirim"></div>
@@ -145,12 +166,49 @@ function testCiz() {
   document.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => gonder({ type: 'hediye', kullanici: kim(), harf: b.dataset.h, adet: 1, hediyeAd: hediyeler[b.dataset.h]?.isim || '' }));
   document.querySelectorAll('[data-y]').forEach((b) => b.onclick = () => gonder({ type: 'yorum', kullanici: kim(), yorum: b.dataset.y, oy: b.dataset.y }));
 }
+// ---- hediye bildirimi denemesi (gerçek hediye gibi sunucudan geçer; şıklara oy eklemez)
+const TEST_ADLAR = ['Ahmet_34', 'Zeynep.nur', 'Yusuf 🌙', 'ayse_hanim', 'Mehmet Ali', 'Fatma🌹', 'Ömer.Faruk', 'Elif_Su', 'Hatice Kübra', 'ibrahim.61'];
+function testKisi() { const ad = TEST_ADLAR[Math.floor(Math.random() * TEST_ADLAR.length)]; return { id: 'test-' + ad, ad, kadi: ad.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9_.ğüşıöç]/g, ''), avatar: '' }; }
+function testHediyeGonder(h, adet, kullanici = testKisi()) {
+  const g = hediyeler[h] || { isim: 'Rose', id: 5655 };
+  gonder({ type: 'hediye', kullanici, harf: null, giftId: g.id || '', hediyeAd: g.isim || g.ad || 'Rose', adet });
+}
+$('#destekTest').onclick = () => {
+  const h = ['A', 'A', 'A', 'D', 'B', 'C'][Math.floor(Math.random() * 6)];
+  testHediyeGonder(h, [1, 1, 2, 3, 5, 10][Math.floor(Math.random() * 6)]);
+  bildir('🎉 Test hediye bildirimi gönderildi');
+};
+// seri gönderim denemesi: aynı kişi 5 gülü art arda gönderir -> tek kartta ×1 ... ×5
+$('#destekSeri').onclick = () => {
+  const k = testKisi();
+  for (let i = 0; i < 5; i++) setTimeout(() => testHediyeGonder('A', 1, k), i * 350);
+  bildir('🌹 Seri gül testi gönderildi');
+};
+$('#gulSifirla').onclick = () => { if (confirm('Günün gül hedefi sıfırlansın mı?')) gonder({ type: 'gulHedefSifirla' }); };
+function gulCiz(m) {
+  const n = Number(m.sayi) || 0, h = Number(m.hedef) || 5;
+  $('#gulSay').innerHTML = `<b>${n}</b>/${h}${n >= h ? ' ✅' : ''}`;
+  $('#gulKutu .cubuk i').style.width = Math.min(100, n / h * 100) + '%';
+}
+const sonDestek = [];
+function destekEkle(m) {
+  const k = m.kullanici || {};
+  const ad = String(k.ad || 'İzleyici'), hed = String(m.hediyeAd || 'Hediye'), adet = Number(m.adet) || 1;
+  const ilk = sonDestek[0];
+  if (ilk && ilk.id === (k.id || ad) && ilk.hed === hed) ilk.adet += adet;
+  else sonDestek.unshift({ id: k.id || ad, ad, hed, adet });
+  sonDestek.length = Math.min(sonDestek.length, 5);
+  const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('#sonDestek').innerHTML = sonDestek.map((x) => `<div>🎁 <span class="a">${esc(x.ad)}</span><span class="h">${esc(x.hed)} ×${x.adet}</span></div>`).join('');
+}
 function baglan() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws.onopen = () => komut('durumIste');
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'oyunDurum') { durum = m; ciz(); }
+    else if (m.type === 'gulHedef') gulCiz(m);
+    else if (m.type === 'hediye') destekEkle(m);
     else if (m.type === 'durum') {
       const r = $('#tiktok'); r.className = 'rozet ' + (m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '');
       r.querySelector('span').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı';
