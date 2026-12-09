@@ -320,7 +320,35 @@ function tunelBaslat() {
   tunelDurum('Yayın linki hazırlanıyor… (10–30 sn sürebilir)');
   try { fs.writeFileSync(TUNEL_LOG, `--- ${new Date().toLocaleString('tr-TR')} deneme ${tunelDeneme}\n`, { flag: 'a' }); } catch {}
   // http2 (TCP 443): UDP/QUIC'i engelleyen modem ve ağlarda da çalışır
-  const p = spawn(exe, ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://localhost:${PORT}`], { windowsHide: true });
+  // dosya yarım/bozuk indiyse (gerçek dosya ~60 MB) sil: YAYIN_BASLAT.bat bir dahakine yeniden indirir
+  let boyut = 0; try { boyut = fs.statSync(exe).size; } catch {}
+  if (boyut < 5 * 1024 * 1024) {
+    try { fs.unlinkSync(exe); } catch {}
+    console.error(`⚠ ${path.basename(exe)} eksik/bozuk inmiş (${Math.round(boyut / 1024)} KB), silindi. YAYIN_BASLAT.bat'ı kapatıp yeniden açın, tekrar indirilecek.`);
+    tunelDurum('cloudflared.exe bozuk inmiş, silindi. YAYIN_BASLAT.bat\'ı kapatıp yeniden açın.');
+    return;
+  }
+  let p;
+  try {
+    p = spawn(exe, ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://localhost:${PORT}`], { windowsHide: true });
+  } catch (e) {
+    // Windows programı çalıştırmayı reddetti: oyun çalışmaya devam eder, sadece yayın linki açılmaz
+    const kod = e?.code || e?.message || String(e);
+    console.error('');
+    console.error(`⚠ Yayın linki programı (cloudflared.exe) Windows tarafından çalıştırılamadı. Hata: ${kod}`);
+    if (/UNKNOWN|EPERM|EACCES/i.test(kod)) {
+      console.error('  Büyük ihtimalle Windows Defender / antivirüs ya da "Akıllı Uygulama Denetimi" bu dosyayı engelliyor.');
+      console.error(`  Çözüm: Windows Güvenliği > Virüs ve tehdit koruması > Ayarları yönet > Dışlamalar > Klasör ekle: ${KLASOR}`);
+      console.error('  Sonra cloudflared.exe dosyasını silip YAYIN_BASLAT.bat\'ı yeniden açın.');
+    } else if (/EBUSY/i.test(kod)) {
+      console.error('  Dosya şu an antivirüs tarafından taranıyor olabilir; 30 sn sonra yeniden denenecek.');
+      setTimeout(tunelBaslat, 30000);
+    }
+    console.error('  Oyun ve panel normal çalışmaya devam ediyor; sadece yayın linki yok.');
+    console.error('');
+    tunelDurum(`Yayın linki programı çalıştırılamadı (${kod}). Antivirüs engelliyor olabilir — siyah penceredeki açıklamaya bakın.`);
+    return;
+  }
   tunelSureci = p;
   let tampon = '', bulundu = false, sonHata = '';
   const oku = (veri) => {
