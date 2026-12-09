@@ -70,6 +70,16 @@ Telefondan da açılır: siyah pencerede yazan `http://192.168.x.x:3002/panel.ht
 3. Siyah pencereyi kapatma. TikTok'ta yayın açıksa `config.json` → `kullaniciAdi` hesabına kendiliğinden bağlanır.
 4. **BAŞLA**'ya bas (ekrandan ya da panelden).
 
+### 📺 TikTok LIVE Studio'da yüksek kalite (önerilen)
+Oyun penceresini **Pencere/Ekran yakalama** ile almak görüntüyü bulanıklaştırır. BASLAT.bat oyunu yaklaşık 560×1000 boyutunda bir pencerede açtığı için yakalanan görüntü 1080×1920'nin yarısı kadardır ve TikTok bunu büyütür. Bunun yerine sayfayı doğrudan ekle:
+1. **YAYIN_BASLAT.bat**'a çift tıkla. Sunucu ve kontrol paneli açılır; oyun penceresi **açılmaz**.
+2. TikTok LIVE Studio'da dikey sahnede: **Kaynak Ekle → Link**. Adres: `http://localhost:3002/?temiz=1`. Genişlik **1080**, yükseklik **1920** yap ve kaynağı sahnenin tamamına yay.
+3. Eski "Pencere yakalama" kaynağını sil. Ayrıca Edge'de açık bir oyun ekranı kalmasın: iki oyun ekranı açık olursa farklı sorular sorup aynı anda konuşurlar.
+4. Yarışmayı **kontrol panelinden** yönet (Başla, şık, Kilitle, Otomatik Mod…).
+5. Ses gelmiyorsa: Link kaynağının ses ayarlarına ve LIVE Studio'nun masaüstü sesi ayarına bak. Olmazsa eski yönteme dön, ama oyun penceresini olabildiğince büyük aç.
+
+LIVE Studio'nun yayın ayarlarında da (genelde Ayarlar → Video bölümünde) çözünürlüğü **1080×1920**, bit hızını mümkün olan en yüksek değere getir.
+
 **Yayına ekleme:** OBS veya TikTok LIVE Studio'da **Pencere Yakalama** ile oyun penceresini seç.
 OBS Tarayıcı kaynağı: 1080×1920, `http://localhost:3002/?temiz=1`. `temiz=1` alttaki sunucu düğmelerini gizler, kontrolü panelden yaparsın.
 
