@@ -58,6 +58,8 @@
   #muzikKutu input { flex: 1; accent-color: var(--altin); height: 30px; }
   #muzikKutu b { min-width: 48px; text-align: right; color: var(--altin); font-size: 18px; }
   #muzikKutu button { padding: 10px 14px; font-size: 20px; }
+  #otoDugme { width: 100%; margin-bottom: 10px; font-size: 18px; padding: 14px 8px; }
+  #otoDugme.acik { background: linear-gradient(#45e27a, #109a3f); box-shadow: 0 4px 0 #0a5a25; }
   #bildirim { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: #000c; border: 2px solid var(--altin); padding: 10px 18px; border-radius: 30px; font-weight: 800; transition: transform .3s; }
   #bildirim.acik { transform: translateX(-50%) translateY(0); }
 </style>
@@ -90,6 +92,7 @@
 
 <section>
   <h3>YARIŞMA</h3>
+  <button class="gri" id="otoDugme">🤖 Otomatik Mod: KAPALI</button>
   <div id="bilgi">Oyun ekranı bekleniyor…</div>
   <div id="soru"></div>
   <div class="izgara i2" id="siklar"></div>
@@ -127,7 +130,7 @@
     <summary>DENEME (yayın kapalıyken test et)</summary>
     <div class="izgara i4" style="margin-top:10px" id="testHediye"></div>
     <div class="izgara i4" style="margin-top:10px" id="testYorum"></div>
-    <div class="not">Klavye kısayolları (oyun ekranında): T takip · L beğeni · H hediye · G hediye bildirimi dene · A-D şık · Enter kilitle · N sonraki</div>
+    <div class="not">Klavye kısayolları (oyun ekranında): T takip · L beğeni · H hediye · G hediye bildirimi dene · O otomatik mod · A-D şık · Enter kilitle · N sonraki</div>
   </details>
 </section>
 <div id="bildirim"></div>
@@ -147,8 +150,16 @@ document.querySelectorAll('[data-istek]').forEach((b) => b.onclick = () => {
 for (const id of ['kilitle', 'vazgec', 'sonraki', 'tekrar', 'basla', 'joker50', 'jokerCift', 'jokerDegis']) $('#' + id).onclick = () => komut(id);
 $('#cekil').onclick = () => { if (confirm('Yarışmadan çekilinsin mi?')) komut('cekil'); };
 
+$('#otoDugme').onclick = () => {
+  const ac = !durum?.oto;
+  if (ac && !confirm('Otomatik mod açılsın mı?\n\nSoru okunduktan 10 sn sonra doğru cevap kilitlenir, sorular kendiliğinden ilerler ve yarışma bitince 10 sn sonra yenisi başlar.')) return;
+  komut('oto', ac);
+};
 function ciz() {
   const d = durum;
+  const ob = $('#otoDugme');
+  ob.classList.toggle('acik', !!d?.oto);
+  ob.textContent = d?.oto ? `🤖 Otomatik Mod: AÇIK${d.otoKalan != null ? ` · ⏳ ${d.otoKalan} sn` : ''}` : '🤖 Otomatik Mod: KAPALI';
   const oyunVar = d && !['giris', 'bitti'].includes(d.hal);
   $('#bilgi').innerHTML = !d ? 'Oyun ekranı bekleniyor…' : d.hal === 'giris' ? 'Yarışma başlamadı — <b>▶ Başla</b>' : d.hal === 'bitti' ? 'Yarışma bitti — <b>▶ Başla</b> ile yeniden' :
     `<b>${d.seviye + 1}. Soru</b> · ${d.odul} · ${{ okuyor: 'okunuyor', bekliyor: 'oylar bekleniyor', secili: 'seçildi — kilitle?', kilitli: 'kilitlendi…', dogru: '✅ doğru', yanlis: '❌ yanlış' }[d.hal] || d.hal}`;

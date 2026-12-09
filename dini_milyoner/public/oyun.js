@@ -1,6 +1,6 @@
 // DİNİ MİLYONER — TikTok canlı yayın yarışması
 // Klavye: A-D / 1-4 şık seç, Enter kilitle, Esc vazgeç, R tekrar oku, N / Space sonraki soru
-//         T takip iste, L beğeni iste, H hediye iste, G hediye bildirimi dene
+//         T takip iste, L beğeni iste, H hediye iste, G hediye bildirimi dene, O otomatik mod aç/kapat
 import { SORULAR } from './sorular.js';
 
 const $ = (s) => document.querySelector(s);
@@ -875,6 +875,7 @@ function oyunOzeti() {
   return {
     hal: O.hal, seviye: O.seviye, odul: tl(ODULLER[O.seviye]), soru: q?.s || '', siklar: O.siklar, secim: O.secim,
     sayim: O.sayim || [0, 0, 0, 0], silinen: [...O.silinen], elenen: [...O.elenen], joker: O.joker, ciftAktif: O.ciftAktif, muzik: muzikSeviye,
+    oto: OTO.acik, otoKalan: OTO.kalan,
   };
 }
 function wsGonder(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
@@ -904,6 +905,7 @@ function baglan() {
         destekTest: () => destekTest(),
         durumIste: () => durumGonder(),
         muzik: () => muzikSesAyarla(m.deger),
+        oto: () => otoAyarla(m.deger === true || m.deger === 'ac' || m.deger === 1),
       })[m.komut]?.();
     }
   };
@@ -943,6 +945,7 @@ addEventListener('keydown', (e) => {
   const ist = { T: 'takip', L: 'begeni', H: 'hediye' }[k];
   if (ist) return istek(ist);
   if (k === 'G') return destekTest();
+  if (k === 'O') return otoAyarla(!OTO.acik);
   if (O.hal === 'giris' || O.hal === 'bitti') { if (k === 'ENTER' || k === ' ') { e.preventDefault(); yeniOyun(); } return; }
   const i = HARF.indexOf(k) >= 0 ? HARF.indexOf(k) : ['1', '2', '3', '4'].indexOf(k);
   if (i >= 0) sec(i);
@@ -951,6 +954,85 @@ addEventListener('keydown', (e) => {
   else if (k === 'R') $('#bTekrar').click();
   else if (k === 'N' || k === ' ') { e.preventDefault(); sonraki(); }
 });
+// ------------------------------------------------------------ OTOMATİK MOD
+// Açıkken yarışma kendi kendine akar:
+//  - Soru okuması bittikten 10 sn sonra doğru şık seçilir ve kilitlenir.
+//  - Okuma biter bitmez etkileşim istenir: baraj sorularında (2., 7.) ve 1 milyonluk soruda HEDİYE,
+//    diğer sorularda sırayla bir TAKİP bir BEĞENİ.
+//  - Doğru cevaptan sonra konuşma bitince sonraki soruya geçilir.
+//  - Yarışma bitince (1 milyon kazanılınca) ekranda 10 sn geri sayım başlar, sonra yeni yarışma açılır.
+// Duyurular ve teşekkür sesleri bitmeden kilitleme / geçiş yapılmaz; sesler üst üste binmez.
+const OTO_KILIT_SN = 10, OTO_YENI_SN = 10;
+const OTO = { acik: localStorage.getItem('milyoner_oto') === '1', halAnahtar: '', halT: 0, soruAnahtar: '', kilitZaman: 0, kilitAsama: 0, kilitAn: 0,
+  bosT: 0, yeniZaman: 0, sira: 0, kalan: null };
+const otoSimdi = () => performance.now();
+const otoSesMesgul = () => anaSesMesgul() || tesekkurAktif;
+function otoAyarla(acik) {
+  OTO.acik = !!acik;
+  localStorage.setItem('milyoner_oto', OTO.acik ? '1' : '0');
+  OTO.halAnahtar = ''; OTO.soruAnahtar = ''; OTO.kilitAsama = 0; OTO.yeniZaman = 0; OTO.kalan = null;
+  otoCiz();
+  bant(OTO.acik ? '🤖 Otomatik mod açık' : 'Otomatik mod kapalı', 2500);
+  durumGonder();
+}
+function otoIstek() {
+  const s = O.seviye;
+  if (BARAJ.includes(s) || s === ODULLER.length - 1) return istek('hediye');
+  istek(OTO.sira++ % 2 === 0 ? 'takip' : 'begeni');
+}
+function otoCiz() {
+  const kilitGoster = OTO.acik && ['okuyor', 'bekliyor', 'secili'].includes(O.hal) && OTO.kilitZaman && OTO.soruAnahtar === `${O.seviye}|${O.soruNo}` && OTO.kilitAsama === 0;
+  const kalan = kilitGoster ? Math.max(0, Math.ceil((OTO.kilitZaman - otoSimdi()) / 1000)) : null;
+  const s = $('#otoSayac');
+  s.classList.toggle('acik', kalan != null);
+  if (kalan != null) { s.querySelector('b').textContent = kalan; s.classList.toggle('az', kalan <= 3); }
+  const yeniGoster = OTO.acik && ['giris', 'bitti'].includes(O.hal) && OTO.yeniZaman;
+  const yk = yeniGoster ? Math.max(0, Math.ceil((OTO.yeniZaman - otoSimdi()) / 1000)) : null;
+  const y = $('#yeniSayac');
+  y.classList.toggle('acik', yk != null);
+  if (yk != null) y.querySelector('b').textContent = yk;
+  const yeniKalan = kalan ?? yk;
+  if (yeniKalan !== OTO.kalan) { OTO.kalan = yeniKalan; durumGonder(); }
+}
+function otoTik() {
+  if (!OTO.acik) { otoCiz(); return; }
+  const simdi = otoSimdi();
+  const anahtar = `${O.hal}|${O.seviye}|${O.soruNo}`;
+  if (anahtar !== OTO.halAnahtar) { OTO.halAnahtar = anahtar; OTO.halT = simdi; OTO.bosT = 0; }
+  const h = O.hal;
+  if (h === 'okuyor') {
+    // güvenlik: okuma sesi bir sebeple yarıda kaldıysa (8 sn sessizlik) okumayı bitmiş say
+    if (otoSesMesgul()) OTO.bosT = 0; else if (!OTO.bosT) OTO.bosT = simdi;
+    else if (simdi - OTO.bosT > 8000 && simdi - OTO.halT > 8000) { O.hal = 'bekliyor'; sikDurumu(); }
+  } else if (h === 'bekliyor' || h === 'secili') {
+    const soru = `${O.seviye}|${O.soruNo}`;
+    if (OTO.soruAnahtar !== soru) { // bu sorunun okuması yeni bitti: 10 sn say, etkileşim iste
+      OTO.soruAnahtar = soru; OTO.kilitZaman = simdi + OTO_KILIT_SN * 1000; OTO.kilitAsama = 0;
+      otoIstek();
+    } else if (OTO.kilitAsama === 0 && simdi >= OTO.kilitZaman) {
+      // duyuru / teşekkür okunuyorsa bitmesini bekle (en çok 15 sn)
+      if (!(duyuruAktif || tesekkurAktif) || simdi - OTO.kilitZaman > 15000) {
+        OTO.kilitAsama = 1;
+        if (!(O.hal === 'secili' && O.secim === O.dogru)) sec(O.dogru);
+        OTO.kilitAn = simdi + 1500;
+      }
+    } else if (OTO.kilitAsama === 1 && O.hal === 'secili' && simdi >= OTO.kilitAn && (!otoSesMesgul() || simdi - OTO.kilitAn > 6000)) {
+      OTO.kilitAsama = 2;
+      if (O.secim !== O.dogru) sec(O.dogru);
+      kilitle();
+    }
+  } else if (h === 'dogru') {
+    // "Doğru cevap" konuşması bitince sonraki soruya geç
+    if (simdi - OTO.halT > 3000 && (!(otoSesMesgul() || duyuruAktif) || simdi - OTO.halT > 25000)) sonraki();
+  } else if (h === 'giris' || h === 'bitti') {
+    if (!OTO.yeniZaman || OTO.yeniAnahtar !== anahtar) { OTO.yeniAnahtar = anahtar; OTO.yeniZaman = simdi + OTO_YENI_SN * 1000; }
+    else if (simdi >= OTO.yeniZaman) { OTO.yeniZaman = 0; OTO.yeniAnahtar = ''; yeniOyun(); }
+  }
+  if (!['giris', 'bitti'].includes(h)) { OTO.yeniZaman = 0; OTO.yeniAnahtar = ''; }
+  otoCiz();
+}
+setInterval(otoTik, 250);
+
 // klavyeden (G) hediye bildirimi denemesi: sunucu üzerinden gerçek hediye yolunu izler
 function destekTest() {
   const adlar = ['Ahmet_34', 'Zeynep.nur', 'Yusuf 🌙', 'ayse_hanim', 'Mehmet Ali', 'Fatma🌹', 'Ömer.Faruk', 'Elif_Su'];

@@ -250,6 +250,18 @@
   @keyframes adetVur { 0% { transform: scale(1.8); color: #fff; } }
   #destek .d-tesekkur { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 32px; font-weight: 800; color: var(--altin2); letter-spacing: 1px; }
   #destek .d-sure { position: absolute; left: 0; bottom: 0; height: 9px; width: 100%; background: linear-gradient(90deg, var(--altin), #fff3c4); transform-origin: left; }
+  /* otomatik mod geri sayımları */
+  #otoSayac { position: absolute; left: 40px; top: 916px; height: 70px; padding: 0 22px 0 18px; border-radius: 36px; display: none; align-items: center; gap: 10px; z-index: 5;
+    background: rgba(5,10,50,.88); border: 3px solid var(--altin); box-shadow: 0 0 18px rgba(245,197,66,.35); font-size: 22px; font-weight: 900; color: var(--altin2); white-space: nowrap; }
+  #otoSayac.acik { display: flex; }
+  #otoSayac b { font-size: 46px; color: #fff; min-width: 54px; text-align: center; line-height: 1; }
+  #otoSayac.az { border-color: var(--kirmizi); }
+  #otoSayac.az b { color: #ff6b73; animation: yanson .5s steps(2) infinite; }
+  #yeniSayac { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 22; display: none; text-align: center; white-space: nowrap;
+    font-size: 40px; font-weight: 900; color: #dfe5ff; letter-spacing: 1px; pointer-events: none; }
+  #yeniSayac.acik { display: block; }
+  #yeniSayac b { display: grid; place-items: center; width: 210px; height: 210px; margin: 18px auto 0; border-radius: 50%; font-size: 120px; color: #1a0e00;
+    background: radial-gradient(circle at 35% 30%, #fff3c4, var(--altin) 60%, #b07a12); border: 6px solid #fff6d6; box-shadow: 0 0 60px rgba(245,197,66,.7); animation: zipla 1s ease-in-out infinite; }
   #popup .phedef { margin-top: 18px; font-size: 30px; font-weight: 800; color: #ffd6e2; }
   #popup .phedef b { color: var(--altin); }
 </style>
@@ -272,6 +284,7 @@
   <div id="hediyeKartlari"></div>
   <div id="bant"></div>
 
+  <div id="otoSayac">⏳ SÜRE <b>10</b></div>
   <div id="jokerler">
     <div class="joker" id="j50" title="Yarı yarıya">%50<small>Yarı Yarıya</small></div>
     <div class="joker" id="jcift" title="Çift cevap">x2<small>Çift Cevap</small></div>
@@ -311,6 +324,7 @@
     <button class="buyukButon" id="bYeniden">↻ YENİ YARIŞMA</button>
   </div>
 
+  <div id="yeniSayac">🏁 Yeni yarışma başlıyor<b>10</b></div>
   <div id="destek"><div class="d-kart"><div class="d-ic">
     <div class="d-isin"></div><div class="d-desen"></div><div class="d-parla"></div><div class="d-pirilti"></div>
     <div class="d-baslik">DEĞERLİ DESTEKÇİMİZ<small>✦ TEŞEKKÜR EDERİZ ✦</small></div>

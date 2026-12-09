@@ -43,6 +43,15 @@ Yayında biri **herhangi bir hediye** gönderdiğinde oyun ekranında altın ren
 - Sayı `gul_hedef.json` dosyasında tutulur, sunucu kapanıp açılsa da korunur, **gün değişince sıfırlanır**. Panelden **↺ Sıfırla** ile elle de sıfırlanabilir.
 - Hedefi `config.json` → `gulHedefi` ile değiştirebilirsin.
 
+## 🤖 Otomatik mod
+Panelde **YARIŞMA** bölümünün üstündeki **🤖 Otomatik Mod** düğmesiyle (ya da oyun ekranında **O** tuşuyla) açılıp kapanır.
+- Soru okuması bitince ekranda **⏳ SÜRE 10** geri sayımı başlar; 10 sn sonra **doğru cevap seçilir ve kilitlenir**.
+- Okuma biter bitmez etkileşim istenir: **baraj sorularında (2. ve 7.) ve 1 milyonluk soruda Hediye İste**, diğer sorularda sırayla bir **Takip** bir **Beğeni**.
+- Doğru cevap konuşması bitince sonraki soruya kendiliğinden geçilir.
+- 1 milyon kazanılınca ekranda **"Yeni yarışma başlıyor 10…"** geri sayımı çıkar ve yeni yarışma kendiliğinden açılır (yarışma başka bir şekilde biterse de aynısı olur).
+- Duyuru ya da teşekkür sesi okunuyorsa kilitleme ve geçiş onun bitmesini bekler; sesler üst üste binmez.
+- Otomatik moddayken de panelden her şeyi elle yapabilirsin. Mod açık bırakılırsa oyun ekranı yeniden açıldığında açık kalır ve 10 sn sonra yarışma kendiliğinden başlar.
+
 ## Kontrol paneli
 `BASLAT.bat` oyunla birlikte **kontrol panelini** de açar: `http://localhost:3002/panel.html`.
 Telefondan da açılır: siyah pencerede yazan `http://192.168.x.x:3002/panel.html` adresini kullan.
@@ -74,6 +83,7 @@ OBS Tarayıcı kaynağı: 1080×1920, `http://localhost:3002/?temiz=1`. `temiz=1
 | N / Boşluk | Sonraki soru |
 | T / L / H | Takip / Beğeni / Hediye iste |
 | G | Hediye bildirimini dene |
+| O | Otomatik modu aç / kapat |
 
 ## Ayarlar (`config.json`)
 - `kullaniciAdi`: TikTok kullanıcı adı
