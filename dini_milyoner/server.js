@@ -300,21 +300,48 @@ async function baglan() {
 // TikTok LIVE Studio'nun Link kaynağı "localhost" adresini kabul etmez. TUNEL=1 iken (YAYIN_BASLAT.bat)
 // ücretsiz Cloudflare hızlı tüneli açılır ve oyuna https://....trycloudflare.com adresi verilir.
 // Adres her açılışta değişir; kontrol panelinin en üstünde görünür, oradan kopyalanır.
-let tunelSureci = null;
+let tunelSureci = null, tunelDeneme = 0;
+const TUNEL_LOG = path.join(KLASOR, 'tunel_log.txt');
+function tunelDurum(mesaj, link = '') {
+  durum = { ...durum, yayinLinki: link, tunelMesaj: mesaj }; yayinla(durum);
+}
 function tunelBaslat() {
   if (!(process.env.TUNEL === '1' || config.tunel === true)) return;
   const exe = path.join(KLASOR, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
-  const komut = fs.existsSync(exe) ? exe : 'cloudflared';
-  console.log('🌐 Yayın linki hazırlanıyor (Cloudflare tüneli)...');
-  let p;
-  try { p = spawn(komut, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { windowsHide: true }); } catch (e) { console.error('⚠ cloudflared başlatılamadı:', e?.message || e); return; }
+  if (!fs.existsSync(exe)) {
+    console.error(`⚠ ${path.basename(exe)} bulunamadı. YAYIN_BASLAT.bat indirememiş ya da antivirüs silmiş olabilir.`);
+    console.error('  Elle indir: https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe');
+    console.error(`  İndirdiğin dosyanın adını cloudflared.exe yap ve şu klasöre koy: ${KLASOR}`);
+    tunelDurum('cloudflared.exe bulunamadı (antivirüs silmiş olabilir). Siyah penceredeki açıklamaya bakın.');
+    return;
+  }
+  tunelDeneme++;
+  console.log(`🌐 Yayın linki hazırlanıyor (Cloudflare tüneli, deneme ${tunelDeneme})...`);
+  tunelDurum('Yayın linki hazırlanıyor… (10–30 sn sürebilir)');
+  try { fs.writeFileSync(TUNEL_LOG, `--- ${new Date().toLocaleString('tr-TR')} deneme ${tunelDeneme}\n`, { flag: 'a' }); } catch {}
+  // http2 (TCP 443): UDP/QUIC'i engelleyen modem ve ağlarda da çalışır
+  const p = spawn(exe, ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://localhost:${PORT}`], { windowsHide: true });
   tunelSureci = p;
+  let tampon = '', bulundu = false, sonHata = '';
   const oku = (veri) => {
-    const m = String(veri).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+    const metin = String(veri);
+    try { fs.appendFileSync(TUNEL_LOG, metin); } catch {}
+    tampon = (tampon + metin).slice(-8000); // link satırı parça parça gelebilir: birleştirip ara
+    for (const satir of metin.split(/\r?\n/)) {
+      if (/\bERR\b|error|failed/i.test(satir) && !/Thank you for trying/i.test(satir)) {
+        sonHata = satir.replace(/^\S+\s+ERR\s+/, '').trim().slice(0, 200);
+        console.error('  [tünel] ' + satir.trim().slice(0, 300));
+      }
+    }
+    if (bulundu) {
+      if (/Registered tunnel connection/i.test(metin)) { console.log('✅ Yayın linki internete bağlandı, LIVE Studio\'ya eklenebilir.'); tunelDurum('', durum.yayinLinki); }
+      return;
+    }
+    const m = tampon.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
     if (!m) return;
+    bulundu = true; tunelDeneme = 0;
     const link = m[0] + '/?temiz=1';
-    if (durum.yayinLinki === link) return;
-    durum = { ...durum, yayinLinki: link }; yayinla(durum);
+    tunelDurum('', link);
     console.log('');
     console.log('==================================================');
     console.log(' 📺 TikTok LIVE Studio > Kaynak Ekle > Link adresi:');
@@ -324,12 +351,18 @@ function tunelBaslat() {
     console.log('');
   };
   p.stdout.on('data', oku); p.stderr.on('data', oku);
-  p.on('error', (e) => console.error('⚠ cloudflared çalıştırılamadı (cloudflared.exe klasörde mi?):', e?.message || e));
-  p.on('exit', (kod) => {
+  p.on('error', (e) => {
+    sonHata = e?.message || String(e);
+    console.error('⚠ cloudflared çalıştırılamadı:', sonHata, '(antivirüs engellemiş olabilir)');
+  });
+  p.on('close', (kod) => {
     if (tunelSureci !== p) return;
-    tunelSureci = null; durum = { ...durum, yayinLinki: '' }; yayinla(durum);
-    console.log(`⚠ Yayın linki kapandı (kod ${kod}). 5 sn sonra yeniden açılacak; yeni link panelde görünecek.`);
-    setTimeout(tunelBaslat, 5000);
+    tunelSureci = null;
+    const bekle = Math.min(60, 5 * Math.max(1, tunelDeneme)); // art arda hata olursa daha seyrek dene
+    console.log(`⚠ Yayın linki açılamadı / kapandı (kod ${kod}). ${sonHata ? 'Sebep: ' + sonHata + ' — ' : ''}${bekle} sn sonra yeniden denenecek.`);
+    console.log(`  Ayrıntılar: ${TUNEL_LOG}`);
+    tunelDurum(`Link açılamadı${sonHata ? ': ' + sonHata : ''}. ${bekle} sn sonra yeniden denenecek.`);
+    setTimeout(tunelBaslat, bekle * 1000);
   });
 }
 const tunelKapat = () => { const p = tunelSureci; tunelSureci = null; try { p?.kill(); } catch {} };

@@ -11,7 +11,8 @@ if not exist node_modules\msedge-tts call npm install
 if not exist cloudflared.exe (
   echo cloudflared indiriliyor - ilk seferde bir kez, yaklasik 60 MB...
   curl -L --fail -o cloudflared.exe https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe
-  if errorlevel 1 (
+  if not exist cloudflared.exe powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile 'cloudflared.exe'"
+  if not exist cloudflared.exe (
     del cloudflared.exe >nul 2>nul
     echo cloudflared indirilemedi. Internet baglantisini kontrol edip tekrar deneyin.
     pause

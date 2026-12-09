@@ -78,6 +78,7 @@
 <section id="yayinLink">
   <h3>📺 TİKTOK LIVE STUDIO LİNKİ</h3>
   <div class="satir"><input id="yayinLinkMetin" readonly><button class="takip" id="yayinKopyala">📋 Kopyala</button></div>
+  <div id="tunelMesaj" style="font-size:14px;font-weight:700;color:#ffd36a;margin-bottom:6px"></div>
   <div class="not">LIVE Studio → Kaynak Ekle → Link → bu adresi yapıştır (1080×1920). Adres sunucu her açıldığında değişir.</div>
 </section>
 
@@ -265,8 +266,10 @@ function baglan() {
     else if (m.type === 'gulHedef') gulCiz(m);
     else if (m.type === 'hediye') destekEkle(m);
     else if (m.type === 'durum') {
-      $('#yayinLink').classList.toggle('var', !!m.yayinLinki);
-      if (m.yayinLinki) $('#yayinLinkMetin').value = m.yayinLinki;
+      $('#yayinLink').classList.toggle('var', !!(m.yayinLinki || m.tunelMesaj));
+      $('#yayinLinkMetin').value = m.yayinLinki || '';
+      $('#yayinLink .satir').style.display = m.yayinLinki ? '' : 'none';
+      $('#tunelMesaj').textContent = m.tunelMesaj || '';
       const r = $('#tiktok'); r.className = 'rozet ' + (m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '');
       r.querySelector('span').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı';
     }
