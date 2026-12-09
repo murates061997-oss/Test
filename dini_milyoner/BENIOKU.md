@@ -2,7 +2,7 @@
 
 Dikey (1080×1920) ekranlı, 4 şıklı dini bilgi yarışması. Süre sınırı yok.
 Sorular **yapay zekâ sesiyle** okunur. Arkada kodla üretilmiş **telifsiz müzik** çalar.
-İzleyiciler yorumlara **A / B / C / D** (ya da 1–4) yazarak oy verir; oylar ekranda yüzde olarak görünür. Hediyeler ve \"salavat\" yorumları üstteki **salavat zincirini** büyütür. **Cevabı sen seçersin.**
+İzleyiciler yorumlara **A / B / C / D** (ya da 1–4) yazarak oy verir; oylar ekranda yüzde olarak görünür. Hediyeler ve "salavat" yorumları üstteki **salavat zincirini** büyütür. **Cevabı sen seçersin.**
 
 ## Sorular: 12 aşama × 50 = 600 soru
 - Yarışma **12 aşamalıdır**: 1.000 ₺'den 1.000.000 ₺'ye. **2. ve 7. sorular barajdır.**
