@@ -70,15 +70,27 @@ Telefondan da açılır: siyah pencerede yazan `http://192.168.x.x:3002/panel.ht
 3. Siyah pencereyi kapatma. TikTok'ta yayın açıksa `config.json` → `kullaniciAdi` hesabına kendiliğinden bağlanır.
 4. **BAŞLA**'ya bas (ekrandan ya da panelden).
 
-### 📺 TikTok LIVE Studio'da yüksek kalite (önerilen)
-Oyun penceresini **Pencere/Ekran yakalama** ile almak görüntüyü bulanıklaştırır. BASLAT.bat oyunu yaklaşık 560×1000 boyutunda bir pencerede açtığı için yakalanan görüntü 1080×1920'nin yarısı kadardır ve TikTok bunu büyütür. Bunun yerine sayfayı doğrudan ekle:
-1. **YAYIN_BASLAT.bat**'a çift tıkla. Sunucu ve kontrol paneli açılır; oyun penceresi **açılmaz**.
-2. TikTok LIVE Studio'da dikey sahnede: **Kaynak Ekle → Link**. Adres: `http://localhost:3002/?temiz=1`. Genişlik **1080**, yükseklik **1920** yap ve kaynağı sahnenin tamamına yay.
-3. Eski "Pencere yakalama" kaynağını sil. Ayrıca Edge'de açık bir oyun ekranı kalmasın: iki oyun ekranı açık olursa farklı sorular sorup aynı anda konuşurlar.
-4. Yarışmayı **kontrol panelinden** yönet (Başla, şık, Kilitle, Otomatik Mod…).
-5. Ses gelmiyorsa: Link kaynağının ses ayarlarına ve LIVE Studio'nun masaüstü sesi ayarına bak. Olmazsa eski yönteme dön, ama oyun penceresini olabildiğince büyük aç.
+### 📺 TikTok LIVE Studio'da yüksek kalite
+Normal **BASLAT.bat** oyunu yaklaşık 560×1000 boyutunda bir pencerede açar. Bu pencere yakalandığında görüntü 1080×1920'nin yarısı kadar olur ve TikTok onu büyüttüğü için bulanıklaşır. Üç yol var:
 
-#### Link kaynağı adresi kabul etmezse: OBS Sanal Kamera ile (tam kalite)
+#### Yol 1: Link kaynağı + yayın linki (monitör ayarı gerekmez)
+TikTok LIVE Studio'nun Link kaynağı `localhost` adresini kabul etmez, internet adresi ister. **YAYIN_BASLAT.bat** bunun için oyuna ücretsiz, geçici bir Cloudflare adresi verir (`https://....trycloudflare.com`). Hesap gerekmez.
+1. **YAYIN_BASLAT.bat**'a çift tıkla. İlk seferde `cloudflared.exe` bir kez indirilir (~60 MB). Oyun penceresi açılmaz, sadece panel açılır.
+2. Birkaç saniye sonra kontrol panelinin en üstünde **📺 TİKTOK LIVE STUDIO LİNKİ** çıkar. **📋 Kopyala**'ya bas.
+3. LIVE Studio → dikey sahne → **Kaynak Ekle → Link** → linki yapıştır. Genişlik **1080**, yükseklik **1920**; kaynağı sahnenin tamamına yay. Eski pencere yakalama kaynağını sil.
+4. Link **her açılışta değişir**: her yayında LIVE Studio'daki adresi yenisiyle değiştir.
+5. Güvenlik: bu linkle sadece oyun ekranı görünür. Kontrol paneli internetten açılmaz ve oyuna dışarıdan komut gönderilemez.
+6. Ses gelmiyorsa Link kaynağının ses ayarına ve LIVE Studio'nun masaüstü sesine bak.
+
+#### Yol 2: Ekran yakalama (monitörü dikey yaparak)
+Ekran yakalama, monitörde görünen kadar piksel alır. Yatay 1920×1080 bir monitörde dikey pencere en fazla ~600×1080 olur; bu yüzden bulanıklaşır. Monitörü **dikey** yaparsan ekran tam 1080×1920 olur ve oyun bire bir, net görünür.
+1. Masaüstü → sağ tık → **Ekran ayarları** → yayın yapacağın monitörü seç → **Ekran yönü: Dikey**. (Monitörü fiziksel olarak çevirmen gerekmez; yalnızca o ekran yan döner. Tek monitörün varsa yayın boyunca ekran yan durur.)
+2. **TAM_EKRAN_BASLAT.bat**'a çift tıkla. Oyun o monitörde **tam ekran** açılır (açılmazsa pencereyi o monitöre sürükleyip **F11**'e bas). Çıkmak için F11 ya da Alt+F4.
+3. LIVE Studio'da dikey sahnede **Ekran yakalama** ile o monitörü ekle ve sahneye tam yay.
+4. Yarışmayı kontrol panelinden (ya da telefondan) yönet.
+- Monitörün 4K ise (3840×2160) dikey yapmana gerek kalmayabilir; tam ekranda oyun zaten 1080 genişliği aşar.
+
+#### Yol 3: OBS Sanal Kamera ile (tam kalite)
 1. OBS Studio'yu kur (ücretsiz): https://obsproject.com
 2. OBS → **Ayarlar → Video**: Temel (Tuval) çözünürlük **1080x1920**, Çıkış çözünürlüğü **1080x1920**, FPS **30**. (Kutuya elle yazılabilir.)
 3. **YAYIN_BASLAT.bat**'ı çalıştır.

@@ -1,3 +1,6 @@
 node_modules/
 kullanilan.json
 gul_hedef.json
+cloudflared.exe
+cloudflared
+edge_oyun/

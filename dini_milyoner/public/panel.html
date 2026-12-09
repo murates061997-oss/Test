@@ -60,6 +60,11 @@
   #muzikKutu button { padding: 10px 14px; font-size: 20px; }
   #otoDugme { width: 100%; margin-bottom: 10px; font-size: 18px; padding: 14px 8px; }
   #otoDugme.acik { background: linear-gradient(#45e27a, #109a3f); box-shadow: 0 4px 0 #0a5a25; }
+  #yayinLink { display: none; border-color: #25f4ee; }
+  #yayinLink.var { display: block; }
+  #yayinLink .satir { display: flex; gap: 8px; }
+  #yayinLink input { flex: 1; min-width: 0; font: 700 14px inherit; padding: 10px; border-radius: 12px; border: 2px solid #25f4ee; background: #050a33; color: #fff; }
+  #yayinLink button { padding: 10px 14px; font-size: 15px; }
   #bildirim { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: #000c; border: 2px solid var(--altin); padding: 10px 18px; border-radius: 30px; font-weight: 800; transition: transform .3s; }
   #bildirim.acik { transform: translateX(-50%) translateY(0); }
 </style>
@@ -69,6 +74,12 @@
   <h1>🎛 DİNİ MİLYONER</h1>
   <div class="rozet" id="tiktok"><i></i><span>TikTok</span></div>
 </header>
+
+<section id="yayinLink">
+  <h3>📺 TİKTOK LIVE STUDIO LİNKİ</h3>
+  <div class="satir"><input id="yayinLinkMetin" readonly><button class="takip" id="yayinKopyala">📋 Kopyala</button></div>
+  <div class="not">LIVE Studio → Kaynak Ekle → Link → bu adresi yapıştır (1080×1920). Adres sunucu her açıldığında değişir.</div>
+</section>
 
 <section class="istek">
   <h3>ETKİLEŞİM İSTE</h3>
@@ -240,6 +251,11 @@ $('#muzikSessiz').onclick = () => {
   const v = Number($('#muzikSes').value);
   if (v > 0) { muzikOnceki = v; muzikGonder(0); } else muzikGonder(muzikOnceki || 50);
 };
+$('#yayinKopyala').onclick = async () => {
+  const el = $('#yayinLinkMetin');
+  try { await navigator.clipboard.writeText(el.value); } catch { el.select(); document.execCommand('copy'); }
+  bildir('📋 Link kopyalandı');
+};
 function baglan() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws.onopen = () => komut('durumIste');
@@ -249,6 +265,8 @@ function baglan() {
     else if (m.type === 'gulHedef') gulCiz(m);
     else if (m.type === 'hediye') destekEkle(m);
     else if (m.type === 'durum') {
+      $('#yayinLink').classList.toggle('var', !!m.yayinLinki);
+      if (m.yayinLinki) $('#yayinLinkMetin').value = m.yayinLinki;
       const r = $('#tiktok'); r.className = 'rozet ' + (m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '');
       r.querySelector('span').textContent = m.kullanici ? `@${m.kullanici}${m.mesaj ? ' — ' + m.mesaj : ''}` : 'TikTok kapalı';
     }

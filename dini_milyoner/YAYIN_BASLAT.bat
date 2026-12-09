@@ -8,15 +8,26 @@ where node >nul 2>nul || (
   exit /b
 )
 if not exist node_modules\msedge-tts call npm install
+if not exist cloudflared.exe (
+  echo cloudflared indiriliyor - ilk seferde bir kez, yaklasik 60 MB...
+  curl -L --fail -o cloudflared.exe https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe
+  if errorlevel 1 (
+    del cloudflared.exe >nul 2>nul
+    echo cloudflared indirilemedi. Internet baglantisini kontrol edip tekrar deneyin.
+    pause
+    exit /b
+  )
+)
 echo.
 echo ==================================================================
-echo  OYUN EKRANI PENCERESI ACILMAZ - oyunu TikTok LIVE Studio gosterir.
-echo  TikTok LIVE Studio: Kaynak Ekle ^> Link
-echo  Adres : http://localhost:3002/?temiz=1
-echo  Boyut : 1080 x 1920  (sahneyi tamamen kaplayacak sekilde)
-echo  Oyunu kontrol paneliyle yonet (asagida acilan pencere).
+echo  OYUN PENCERESI ACILMAZ - oyunu TikTok LIVE Studio gosterir.
+echo  Birkac saniye icinde asagida "Link adresi" yazacak (https://...trycloudflare.com).
+echo  TikTok LIVE Studio: Kaynak Ekle ^> Link ^> o adresi yapistir, 1080 x 1920.
+echo  Adres kontrol panelinin en ustunde de gorunur, oradan kopyalayabilirsin.
+echo  Adres her acilista degisir.
 echo ==================================================================
 echo.
+set TUNEL=1
 start "" cmd /c "timeout /t 3 >nul & start msedge --app=http://localhost:3002/panel.html --window-size=460,900"
 node server.js %*
 pause

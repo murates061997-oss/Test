@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
@@ -21,6 +22,12 @@ const kullaniciAdi = String(process.argv[2] ?? config.kullaniciAdi ?? '').trim()
 const PORT = Number(process.env.PORT || config.port || 3002);
 
 const app = express();
+// Tünel (internet) üzerinden gelen istekler: Cloudflare bu başlıkları ekler. Bunlara kontrol paneli açılmaz.
+const disaridan = (req) => !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray']);
+app.use((req, res, next) => {
+  if (disaridan(req) && /^\/panel(\.html)?$/i.test(req.path)) return res.status(403).type('text/plain; charset=utf-8').send('Kontrol paneli sadece bu bilgisayardan / yerel ağdan açılır.');
+  next();
+});
 app.use(express.static(path.join(KLASOR, 'public')));
 
 // ---------------------------------------------------------------- hediye → şık eşlemesi
@@ -134,13 +141,15 @@ function yayinla(m) {
 }
 function durumGuncelle(tiktok, mesaj = '') { durum = { ...durum, tiktok, mesaj }; yayinla(durum); }
 let sonOyunDurumu = null;
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  const dis = disaridan(req); // tünelden bağlanan oyun ekranı (TikTok LIVE Studio Link kaynağı)
   ws.send(JSON.stringify(durum));
   if (sonOyunDurumu) ws.send(JSON.stringify(sonOyunDurumu));
   ws.send(JSON.stringify(gulDurumu()));
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
     if (!m) return;
+    if (dis && m.type !== 'oyunDurum') return; // internetten gelen bağlantı oyunu yönetemez, sadece durumunu bildirir
     // test yorumları / test hediyeleri / kontrol paneli komutları
     if (m.type === 'yorum' || m.type === 'komut') yayinla({ ...m, test: true });
     else if (m.type === 'hediye') { // panelden deneme hediyesi: gerçek hediyeyle aynı yoldan geçer
@@ -287,6 +296,46 @@ async function baglan() {
   }
 }
 
+// ---------------------------------------------------------------- yayın linki (Cloudflare tüneli)
+// TikTok LIVE Studio'nun Link kaynağı "localhost" adresini kabul etmez. TUNEL=1 iken (YAYIN_BASLAT.bat)
+// ücretsiz Cloudflare hızlı tüneli açılır ve oyuna https://....trycloudflare.com adresi verilir.
+// Adres her açılışta değişir; kontrol panelinin en üstünde görünür, oradan kopyalanır.
+let tunelSureci = null;
+function tunelBaslat() {
+  if (!(process.env.TUNEL === '1' || config.tunel === true)) return;
+  const exe = path.join(KLASOR, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  const komut = fs.existsSync(exe) ? exe : 'cloudflared';
+  console.log('🌐 Yayın linki hazırlanıyor (Cloudflare tüneli)...');
+  let p;
+  try { p = spawn(komut, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { windowsHide: true }); } catch (e) { console.error('⚠ cloudflared başlatılamadı:', e?.message || e); return; }
+  tunelSureci = p;
+  const oku = (veri) => {
+    const m = String(veri).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+    if (!m) return;
+    const link = m[0] + '/?temiz=1';
+    if (durum.yayinLinki === link) return;
+    durum = { ...durum, yayinLinki: link }; yayinla(durum);
+    console.log('');
+    console.log('==================================================');
+    console.log(' 📺 TikTok LIVE Studio > Kaynak Ekle > Link adresi:');
+    console.log('    ' + link);
+    console.log(' (Kontrol panelinin en üstünden de kopyalayabilirsin)');
+    console.log('==================================================');
+    console.log('');
+  };
+  p.stdout.on('data', oku); p.stderr.on('data', oku);
+  p.on('error', (e) => console.error('⚠ cloudflared çalıştırılamadı (cloudflared.exe klasörde mi?):', e?.message || e));
+  p.on('exit', (kod) => {
+    if (tunelSureci !== p) return;
+    tunelSureci = null; durum = { ...durum, yayinLinki: '' }; yayinla(durum);
+    console.log(`⚠ Yayın linki kapandı (kod ${kod}). 5 sn sonra yeniden açılacak; yeni link panelde görünecek.`);
+    setTimeout(tunelBaslat, 5000);
+  });
+}
+const tunelKapat = () => { const p = tunelSureci; tunelSureci = null; try { p?.kill(); } catch {} };
+process.on('exit', tunelKapat);
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { tunelKapat(); process.exit(0); });
+
 server.listen(PORT, () => {
   const ipler = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
   console.log('');
@@ -302,4 +351,5 @@ server.listen(PORT, () => {
   console.log('');
   if (!kullaniciAdi) console.log('⚠ TikTok kullanıcı adı yok -> yorum oylaması kapalı (test modu).');
   baglan();
+  tunelBaslat();
 });
