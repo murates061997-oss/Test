@@ -102,7 +102,19 @@ const O = {
 
 // ------------------------------------------------------------ müzik ve efektler (tamamen bu kodla üretilir — telif yok)
 let AC = null, ana = null, muzikKazanc = null, efektKazanc = null;
-const MUZIK_SES = PARAM.get('muzik') === '0' ? 0 : 0.32;
+// müzik sesi: 0–100 (50 = varsayılan). Kontrol panelinden değiştirilir, bu tarayıcıda hatırlanır. ?muzik=0 ile kapalı başlar.
+const MUZIK_TAM = 0.64; // 100'deki ses
+let muzikSeviye = PARAM.get('muzik') === '0' ? 0 : Math.max(0, Math.min(100, Number(localStorage.getItem('milyoner_muzik') ?? 50)));
+if (!Number.isFinite(muzikSeviye)) muzikSeviye = 50;
+let MUZIK_SES = (muzikSeviye / 100) * MUZIK_TAM;
+let muzikKisik = false;
+function muzikSesAyarla(v) {
+  muzikSeviye = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  MUZIK_SES = (muzikSeviye / 100) * MUZIK_TAM;
+  localStorage.setItem('milyoner_muzik', String(muzikSeviye));
+  if (AC) muzikKazanc.gain.setTargetAtTime(muzikKisik ? MUZIK_SES * 0.28 : MUZIK_SES, AC.currentTime, 0.15);
+  durumGonder();
+}
 function sesBaslat() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)();
@@ -151,7 +163,7 @@ function muzikDongusu() {
   }
   setTimeout(muzikDongusu, 60);
 }
-function muzikKis(kis) { if (!AC) return; muzikKazanc.gain.setTargetAtTime(kis ? MUZIK_SES * 0.28 : MUZIK_SES, AC.currentTime, 0.25); }
+function muzikKis(kis) { muzikKisik = kis; if (!AC) return; muzikKazanc.gain.setTargetAtTime(kis ? MUZIK_SES * 0.28 : MUZIK_SES, AC.currentTime, 0.25); }
 const EFEKT = {
   sec: () => { if (!AC) return; const t = AC.currentTime; ses(660, t, 0.25, { tip: 'triangle', vol: 0.25, hedef: efektKazanc }); ses(990, t + 0.08, 0.3, { tip: 'triangle', vol: 0.18, hedef: efektKazanc }); },
   kilit: () => { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 3; i++) ses(220 * (i + 1), t, 1.6, { tip: 'sawtooth', vol: 0.06, hedef: efektKazanc, filtre: 1200 }); },
@@ -862,7 +874,7 @@ function oyunOzeti() {
   const q = SORULAR[O.soruNo];
   return {
     hal: O.hal, seviye: O.seviye, odul: tl(ODULLER[O.seviye]), soru: q?.s || '', siklar: O.siklar, secim: O.secim,
-    sayim: O.sayim || [0, 0, 0, 0], silinen: [...O.silinen], elenen: [...O.elenen], joker: O.joker, ciftAktif: O.ciftAktif,
+    sayim: O.sayim || [0, 0, 0, 0], silinen: [...O.silinen], elenen: [...O.elenen], joker: O.joker, ciftAktif: O.ciftAktif, muzik: muzikSeviye,
   };
 }
 function wsGonder(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
@@ -891,6 +903,7 @@ function baglan() {
         istek: () => istek(m.deger),
         destekTest: () => destekTest(),
         durumIste: () => durumGonder(),
+        muzik: () => muzikSesAyarla(m.deger),
       })[m.komut]?.();
     }
   };

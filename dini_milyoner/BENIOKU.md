@@ -52,6 +52,7 @@ Telefondan da açılır: siyah pencerede yazan `http://192.168.x.x:3002/panel.ht
   - Soru okunurken basarsan okuma durur. Anons bitince kaldığı yerden devam eder.
 - Şık seçme, Kilitle, Vazgeç, Sonraki, Tekrar, Çekil, Başla ve jokerler de panelde var. Oy yüzdeleri panelde canlı görünür.
 - **Hediye Bildirimi** bölümü: **🎉 Hediye Bildirimini Test Et** rastgele bir sahte destekçiyle kartı ve sesli teşekkürü dener (şıklara oy eklemez). **🌹 Seri Gül Testi** aynı kişiden art arda 5 gül gönderir. Gül hedefi sayacı ve son destekçiler burada görünür. Deneme hediyeleri gül hedefini de artırır; yayından önce **↺ Sıfırla**'ya basabilirsin.
+- **Müzik Sesi** bölümü: kaydırıcıyla arka plan müziğini kısıp açabilirsin (%0–%100, varsayılan %50). 🔊 düğmesi tek dokunuşla susturur / geri açar. Seslendirme ve efektler etkilenmez; ayar oyun ekranında hatırlanır.
 - **Deneme** bölümü: yayın kapalıyken sahte yorum ve hediye göndererek test edebilirsin.
 
 ## Kurulum ve açma
