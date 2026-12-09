@@ -78,6 +78,16 @@ Oyun penceresini **Pencere/Ekran yakalama** ile almak görüntüyü bulanıklaş
 4. Yarışmayı **kontrol panelinden** yönet (Başla, şık, Kilitle, Otomatik Mod…).
 5. Ses gelmiyorsa: Link kaynağının ses ayarlarına ve LIVE Studio'nun masaüstü sesi ayarına bak. Olmazsa eski yönteme dön, ama oyun penceresini olabildiğince büyük aç.
 
+#### Link kaynağı adresi kabul etmezse: OBS Sanal Kamera ile (tam kalite)
+1. OBS Studio'yu kur (ücretsiz): https://obsproject.com
+2. OBS → **Ayarlar → Video**: Temel (Tuval) çözünürlük **1080x1920**, Çıkış çözünürlüğü **1080x1920**, FPS **30**. (Kutuya elle yazılabilir.)
+3. **YAYIN_BASLAT.bat**'ı çalıştır.
+4. OBS'te **Kaynaklar → + → Tarayıcı**: URL `http://localhost:3002/?temiz=1`, Genişlik **1080**, Yükseklik **1920**. "Sesi OBS üzerinden kontrol et" kutusu **boş** kalsın (ses hoparlörden çıksın).
+5. OBS'te sağ alttaki **Sanal Kamerayı Başlat**'a bas.
+6. TikTok LIVE Studio'da dikey sahnede: **Kaynak Ekle → Kamera (Video yakalama cihazı)** → **OBS Virtual Camera**. Kaynağı sahnenin tamamına yay. Kamera ayarlarında çözünürlük seçilebiliyorsa en yükseğini seç.
+7. Ses: sanal kamera sadece görüntü taşır. Oyunun sesi bilgisayarın hoparlöründen çıkar; LIVE Studio'da **masaüstü sesi / sistem sesi** açık olsun.
+8. Yarışmayı kontrol panelinden yönet. OBS'teki oyuna tıklaman gerekirse kaynağa sağ tıkla → **Etkileşim**.
+
 LIVE Studio'nun yayın ayarlarında da (genelde Ayarlar → Video bölümünde) çözünürlüğü **1080×1920**, bit hızını mümkün olan en yüksek değere getir.
 
 **Yayına ekleme:** OBS veya TikTok LIVE Studio'da **Pencere Yakalama** ile oyun penceresini seç.
