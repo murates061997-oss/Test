@@ -27,6 +27,7 @@ const HARF = ['A', 'B', 'C', 'D'];
 const AYAR = {
   kullanici: '',
   hediyeOyDegeri: 5,
+  salavatHediye: 10, // 1 jeton = 10 salavat (config.json -> salavatHediye)
   hediyeler: {
     A: { ad: 'Gül', emoji: '🌹', jeton: 1 },
     B: { ad: 'TikTok', emoji: '🎵', jeton: 1 },
@@ -38,19 +39,19 @@ const hediyeIkon = (h, sinif = '') => (h?.resim ? `<img class="${sinif}" src="${
 function hediyeKartlariCiz() {
   // şıklar 2x2: A sol üst, B sağ üst, C sol alt, D sağ alt — hediyeler aynı köşelerde
   const poz = [{ l: 24, t: 622, y: 'sol' }, { l: 888, t: 622, y: 'sag' }, { l: 24, t: 762, y: 'sol' }, { l: 888, t: 762, y: 'sag' }];
-  $('#hediyeKartlari').innerHTML = HARF.map((h, i) => {
+  if ($('#hediyeKartlari')) $('#hediyeKartlari').innerHTML = HARF.map((h, i) => {
     const g = AYAR.hediyeler[h] || {};
     return `<div class="hk ${poz[i].y}" id="hk${h}" style="left:${poz[i].l}px;top:${poz[i].t}px">
       <div class="h">${h}</div><div class="say"></div>
       <div class="ikon">${hediyeIkon(g)}</div><div class="ad">${kacis(g.ad || 'Hediye')}</div>
       <div class="jt">${g.jeton ? g.jeton + ' jeton' : ''} = +${AYAR.hediyeOyDegeri} oy</div></div>`;
   }).join('');
-  $('#girisHediye').innerHTML = `🎁 Köşedeki <b>hediyeler</b> de oy sayılır (1 hediye = <b>${AYAR.hediyeOyDegeri} oy</b>)`;
+  $('#girisHediye').innerHTML = `🤲 Yorumlara <b>salavat</b> yaz · 🎁 Hediyeler salavatı artırır (🌹 = <b>+${salavatDegeri(AYAR.hediyeler.A)}</b>)`;
   hediyeSayaclari();
 }
 function hediyeSayaclari() {
   HARF.forEach((h, i) => {
-    const el = document.querySelector(`#hk${h} .say`); if (!el) return;
+    const el = document.querySelector(`#hk${h} .say`); if (!el) return; // köşe hediye kartları kaldırıldı
     const n = O.hediyeOy[i] / (AYAR.hediyeOyDegeri || 1);
     el.textContent = '×' + Math.round(n); el.classList.toggle('var', n > 0);
     $('#hk' + h).classList.toggle('pasif', O.silinen.has(i) || O.elenen.has(i));
@@ -250,8 +251,8 @@ const ISTEK = {
   },
   hediye: {
     ikon: '🎁', baslik: 'HEDİYE GÖNDER!',
-    metin: () => `<div class="hsira">${HARF.map((h) => { const g = AYAR.hediyeler[h] || {}; return `<div><div class="e">${hediyeIkon(g)}</div>${kacis(g.ad || '')}<br><b>${h}</b></div>`; }).join('')}</div>
-      <p>Hediyen seçtiğin şıkka <b>+${AYAR.hediyeOyDegeri} oy</b> olur!</p>
+    metin: () => `<div class="hsira">${HARF.map((h) => { const g = AYAR.hediyeler[h] || {}; return `<div><div class="e">${hediyeIkon(g)}</div>${kacis(g.ad || '')}<br><b class="sv">+${salavatDegeri(g)} 🤲</b></div>`; }).join('')}</div>
+      <p>Her hediye <b>salavat zincirimizi</b> büyütür!</p>
       <div class="phedef">🌹 Bugünkü gül hedefimiz: <b>${Math.min(GH.sayi, GH.hedef)} / ${GH.hedef}</b>${GH.sayi >= GH.hedef ? ' ✅' : ''}</div><div class="dua" id="popupDua"></div>`,
     tanecik: ['🎁', '🌹', '✨', '💎', '🤲'],
     rastgele: true, // her basışta 15 anonstan rastgele biri; aynı anons art arda gelmez
@@ -469,14 +470,15 @@ function destekBildir(m) {
   const adet = Math.max(1, Number(m.adet) || 1);
   const anahtar = `${k.id || k.ad}|${m.giftId || sadeAd(m.hediyeAd) || m.harf || ''}`;
   // aynı kişinin aynı hediyesi ekranda ya da sırada: adedi topla
+  const sal = Number(m.salavat) || 0;
   if (destekSimdi && destekSimdi.anahtar === anahtar && !destekSimdi.kapaniyor) {
-    destekSimdi.adet += adet; destekAdetCiz(true);
+    destekSimdi.adet += adet; destekSimdi.salavat += sal; destekAdetCiz(true);
     if (destekBitis - performance.now() < 1800) destekZamanla(1800); // seri sürerken kart hemen kapanmasın
     return;
   }
   const bekleyen = destekKuyruk.find((x) => x.anahtar === anahtar);
-  if (bekleyen) { bekleyen.adet += adet; return; }
-  destekKuyruk.push({ anahtar, kullanici: k, hediye: destekHediyesi(m), adet });
+  if (bekleyen) { bekleyen.adet += adet; bekleyen.salavat += sal; return; }
+  destekKuyruk.push({ anahtar, kullanici: k, hediye: destekHediyesi(m), adet, salavat: sal });
   if (destekKuyruk.length > 40) destekKuyruk.splice(0, destekKuyruk.length - 40);
   if (!destekSimdi) destekSonraki();
 }
@@ -491,6 +493,7 @@ function destekZamanla(ms) {
 function destekAdetCiz(vurgu) {
   const el = $('#destek .d-adet'); if (!el || !destekSimdi) return;
   el.textContent = '×' + destekSimdi.adet;
+  const sv = $('#destek .d-salavat'); if (sv) sv.textContent = destekSimdi.salavat ? `🤲 +${destekSimdi.salavat.toLocaleString('tr-TR')} salavat` : '';
   if (vurgu) { el.classList.remove('vur'); void el.offsetWidth; el.classList.add('vur'); }
 }
 function destekSonraki() {
@@ -556,6 +559,52 @@ function gulHedefGeldi(m) {
   }
 }
 
+// ------------------------------------------------------------ SALAVAT ZİNCİRİ (sunucuda sayılır)
+const SV = { sayi: 0, hedef: 1000, adim: 1000, gosterilen: 0, anim: null };
+const salavatDegeri = (g) => (Number(g?.jeton) || 1) * (AYAR.salavatHediye || 10);
+function salavatCiz() {
+  const once = SV.hedef - SV.adim; // bu hedefin başlangıcı (ör. 1000 -> 2000 arası)
+  const oran = Math.max(0, Math.min(1, (SV.sayi - once) / (SV.adim || 1)));
+  $('#salavatHedef').textContent = SV.hedef.toLocaleString('tr-TR');
+  $('#salavat .s-dolu').style.width = (oran * 100) + '%';
+  $('#salavat .s-yuzde').textContent = `%${Math.floor(oran * 100)} · hedefe ${Math.max(0, SV.hedef - SV.sayi).toLocaleString('tr-TR')} salavat kaldı`;
+  // sayı yumuşakça artsın
+  cancelAnimationFrame(SV.anim);
+  const bas = SV.gosterilen, son = SV.sayi, t0 = performance.now(), sure = Math.min(1200, 250 + Math.abs(son - bas) * 8);
+  const adim = (t) => {
+    const k = Math.min(1, (t - t0) / sure); SV.gosterilen = Math.round(bas + (son - bas) * (1 - Math.pow(1 - k, 3)));
+    $('#salavatSayi').textContent = SV.gosterilen.toLocaleString('tr-TR');
+    if (k < 1) SV.anim = requestAnimationFrame(adim);
+  };
+  SV.anim = requestAnimationFrame(adim);
+}
+function salavatUcur(miktar, hediyeden) {
+  const el = document.createElement('div'); el.className = 's-ucan' + (hediyeden ? ' buyuk' : '');
+  el.textContent = `+${miktar.toLocaleString('tr-TR')} 🤲`;
+  sahne.appendChild(el);
+  const x = 620 + Math.random() * 260, y = 300;
+  el.animate([{ transform: `translate(${x}px, ${y}px) scale(.5)`, opacity: 0 }, { transform: `translate(${x}px, ${y - 60}px) scale(1.1)`, opacity: 1, offset: .25 },
+    { transform: `translate(${x}px, ${y - 170}px) scale(1)`, opacity: 0 }], { duration: hediyeden ? 1800 : 1200, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+function salavatGeldi(m) {
+  const ilk = !SV.yuklendi; SV.yuklendi = true;
+  SV.sayi = Math.max(0, Number(m.sayi) || 0); SV.hedef = Math.max(1, Number(m.hedef) || 1000); SV.adim = Math.max(1, Number(m.adim) || SV.adim);
+  if (ilk || !m.artis) SV.gosterilen = SV.sayi;
+  salavatCiz();
+  if (!m.artis) return;
+  const say = $('#salavat .s-say'); say.classList.remove('vur'); void say.offsetWidth; say.classList.add('vur');
+  salavatUcur(Number(m.artis), m.kaynak === 'hediye');
+  if (m.kim) $('#salavat .s-son').textContent = `${m.kim.ad || 'İzleyici'} +${Number(m.artis).toLocaleString('tr-TR')}`;
+  if (m.kaynak === 'yorum' && m.kim) { akis.unshift({ ...m.kim, sal: Number(m.artis) }); if (akis.length > 6) akis.length = 6; akisCiz(); }
+  if (m.ulasti || m.ulasilan) {
+    const hedef = Number(m.ulasilan).toLocaleString('tr-TR');
+    const s = $('#salavat'); s.classList.remove('tamam'); void s.offsetWidth; s.classList.add('tamam');
+    konfeti(220); EFEKT.buyukZafer?.();
+    bant(`🤲 ${hedef} salavat tamamlandı! Allah kabul etsin`, 6000);
+    tesekkurSoyle(`Elhamdülillah, ${hedef} salavat hedefimize ulaştık. Allâhümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed. Katılan herkesten Allah razı olsun, dualarımızı kabul eylesin. Âmin.`);
+  }
+}
+
 // ------------------------------------------------------------ çizim
 function merdivenCiz() {
   $('#merdiven').innerHTML = ODULLER.map((t, i) => ({ t, i })).reverse().map(({ t, i }) =>
@@ -566,10 +615,10 @@ function siklariKur() {
   const q = SORULAR[O.soruNo];
   $('#soru').firstElementChild.textContent = q.s;
   $('#soru').firstElementChild.style.fontSize = q.s.length > 125 ? '33px' : q.s.length > 100 ? '36px' : q.s.length > 75 ? '39px' : '42px';
-  const POZ = [[204, 0], [548, 0], [204, 140], [548, 140]];
+  const POZ = [[40, 0], [552, 0], [40, 140], [552, 140]];
   $('#siklar').innerHTML = O.siklar.map((m, i) => `
     <div class="kutu sik" data-i="${i}" style="left:${POZ[i][0]}px;top:${POZ[i][1]}px">
-      <div><span class="bar"></span><span class="harf">${HARF[i]}</span><span class="metin" style="font-size:${m.length > 24 ? 22 : m.length > 16 ? 25 : 29}px">${m}</span><span class="oy"></span></div>
+      <div><span class="bar"></span><span class="harf">${HARF[i]}</span><span class="metin" style="font-size:${m.length > 34 ? 25 : m.length > 24 ? 28 : 31}px">${m}</span><span class="oy"></span></div>
     </div>`).join('');
   document.querySelectorAll('.sik').forEach((el) => el.addEventListener('click', () => sec(Number(el.dataset.i))));
   yaziSigdir();
@@ -640,7 +689,8 @@ function avatarHtml(x) {
 }
 function akisCiz() {
   $('#akis').innerHTML = akis.map((x) => x.hediye
-    ? `<div class="yk hed">${avatarHtml(x)}<span class="ad">${kacis(x.ad || 'İzleyici')}</span><span class="h">${hediyeIkon(x.hediye, 'hi')} ×${x.adet}${x.harf ? ' → ' + x.harf : ''}</span></div>`
+    ? `<div class="yk hed">${avatarHtml(x)}<span class="ad">${kacis(x.ad || 'İzleyici')}</span><span class="h">${hediyeIkon(x.hediye, 'hi')} ×${x.adet}${x.salavat ? ' · +' + x.salavat + ' 🤲' : ''}</span></div>`
+    : x.sal ? `<div class="yk sal">${avatarHtml(x)}<span class="ad">${kacis(x.ad || 'İzleyici')}</span><span class="h">🤲 +${x.sal}</span></div>`
     : `<div class="yk">${avatarHtml(x)}<span class="ad">${kacis(x.ad || 'İzleyici')}</span><span class="h">${x.harf}</span></div>`).join('');
 }
 // ------------------------------------------------------------ TikTok hediyeleri
@@ -649,18 +699,12 @@ function hediyeGeldi(m) {
   const adet = Math.max(1, Number(m.adet) || 1);
   const i = HARF.indexOf(m.harf);
   const g = i >= 0 ? { ...AYAR.hediyeler[m.harf], ...(m.resim ? { resim: m.resim } : {}) } : { ad: m.hediyeAd, resim: m.resim, emoji: '🎁' };
-  akis.unshift({ ...k, harf: m.harf || '', hediye: g, adet });
+  akis.unshift({ ...k, harf: '', hediye: g, adet, salavat: Number(m.salavat) || 0 });
   if (akis.length > 6) akis.length = 6;
   akisCiz();
   EFEKT.hediye?.();
   destekBildir(m); // DEĞERLİ DESTEKÇİMİZ kartı + sesli teşekkür
-  if (i < 0) return;
-  const acik = ['okuyor', 'bekliyor', 'secili'].includes(O.hal) && !O.silinen.has(i) && !O.elenen.has(i);
-  const kart = $('#hk' + m.harf);
-  kart.classList.remove('vurdu'); void kart.offsetWidth; kart.classList.add('vurdu');
-  if (!acik) return;
-  O.hediyeOy[i] += adet * (AYAR.hediyeOyDegeri || 1);
-  hediyeUcur(i, g, () => { oylariCiz(); const s = document.querySelectorAll('.sik')[i]; if (s) { s.classList.remove('vurus'); void s.offsetWidth; s.classList.add('vurus'); } });
+  // hediyeler artık şıklara oy eklemez; salavat zincirini büyütür (sunucu sayar, 'salavat' mesajıyla gelir)
 }
 function hediyeUcur(i, g, bitti) {
   const kart = $('#hk' + HARF[i]), sik = document.querySelectorAll('.sik')[i];
@@ -888,6 +932,7 @@ function baglan() {
     if (m.type === 'yorum') yorumGeldi(m);
     else if (m.type === 'hediye') hediyeGeldi(m);
     else if (m.type === 'gulHedef') gulHedefGeldi(m);
+    else if (m.type === 'salavat') salavatGeldi(m);
     else if (m.type === 'durum') {
       const d = $('#durum'); d.className = m.tiktok === 'bagli' ? 'ok' : m.tiktok === 'baglaniyor' ? 'bek' : '';
       const sp = d.querySelector('span'); delete sp.dataset.ad;
@@ -920,6 +965,7 @@ async function ayarYukle() {
     if (a.hediyeOyDegeri) AYAR.hediyeOyDegeri = Number(a.hediyeOyDegeri);
     if (a.kullanici) AYAR.kullanici = a.kullanici;
     if (a.gulHedefi) { GH.hedef = Number(a.gulHedefi) || GH.hedef; gulHedefCiz(); }
+    if (a.salavatHediye) AYAR.salavatHediye = Number(a.salavatHediye) || AYAR.salavatHediye;
     hediyeKartlariCiz();
   } catch {}
 }

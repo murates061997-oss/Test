@@ -48,7 +48,56 @@ function hediyeHarfi(id, ad) {
   }
   return null;
 }
-app.get('/ayar', (req, res) => res.json({ hediyeler: HEDIYELER, hediyeOyDegeri: HEDIYE_OY, kullanici: kullaniciAdi, gulHedefi: GUL_HEDEF }));
+app.get('/ayar', (req, res) => res.json({ hediyeler: HEDIYELER, hediyeOyDegeri: HEDIYE_OY, kullanici: kullaniciAdi, gulHedefi: GUL_HEDEF, salavatHediye: SALAVAT_HEDIYE, salavatHedefi: SALAVAT_HEDEF }));
+
+// ---------------------------------------------------------------- SALAVAT ZİNCİRİ
+// Yorumlara "salavat" (ya da "Allahümme salli", "aleyhisselam", "sav", ﷺ, 🤲 ...) yazan her izleyici +1 ekler
+// (aynı kişi en fazla 3 sn'de bir). Hediyeler jeton değerine göre ekler: 1 jeton = salavatHediye (varsayılan 10).
+// Hedefe ulaşınca toplu dua okunur, sonraki hedef başlar. Sayı salavat.json'da tutulur, gün değişince sıfırlanır.
+const SALAVAT_HEDEF = Math.max(10, Number(config.salavatHedefi || 1000));
+const SALAVAT_HEDIYE = Math.max(1, Number(config.salavatHediye || 10));
+const SALAVAT_BEKLEME = Math.max(0, Number(config.salavatYorumBekleme ?? 3)) * 1000;
+const SALAVAT_DOSYA = path.join(KLASOR, 'salavat.json');
+let salavat = { tarih: '', sayi: 0, hedef: SALAVAT_HEDEF };
+try { const s = JSON.parse(fs.readFileSync(SALAVAT_DOSYA, 'utf8')); if (s && typeof s.tarih === 'string') salavat = { tarih: s.tarih, sayi: Math.max(0, Number(s.sayi) || 0), hedef: Math.max(SALAVAT_HEDEF, Number(s.hedef) || SALAVAT_HEDEF) }; } catch { /* ilk çalıştırma */ }
+const salavatKaydet = () => fs.writeFile(SALAVAT_DOSYA, JSON.stringify(salavat), () => {});
+function salavatDurumu(ek = {}) {
+  const g = new Date().toLocaleDateString('sv-SE');
+  if (salavat.tarih !== g) { salavat = { tarih: g, sayi: 0, hedef: SALAVAT_HEDEF }; salavatKaydet(); }
+  return { type: 'salavat', sayi: salavat.sayi, hedef: salavat.hedef, adim: SALAVAT_HEDEF, ...ek };
+}
+function salavatEkle(miktar, kim, kaynak) {
+  miktar = Math.max(1, Math.round(miktar));
+  const d = salavatDurumu();
+  salavat.sayi = d.sayi + miktar;
+  let ulasilan = 0;
+  while (salavat.sayi >= salavat.hedef) { ulasilan = salavat.hedef; salavat.hedef += SALAVAT_HEDEF; } // sonraki hedef
+  salavatKaydet();
+  yayinla(salavatDurumu({ artis: miktar, kim: kim ? { ad: kim.ad, avatar: kim.avatar } : null, kaynak, ulasilan }));
+  if (ulasilan) console.log(`🤲 Salavat hedefi tamamlandı: ${ulasilan}. Yeni hedef: ${salavat.hedef}`);
+}
+// yorum salavat mı?
+const SALAVAT_RE = /sala?va+t|salav[aâ]t|sal[aâ]t[uü]|allah[uü]mm?e\s*sall?i|sallall?ah|aleyhiss?el[aâ]m|aleyhiss?al[aâ]t|\bs\.?\s?a\.?\s?v\.?(?=\s|$|[!.,])|\bsav\b|ﷺ|🤲/i;
+const salavatMi = (y) => SALAVAT_RE.test(String(y || '').toLocaleLowerCase('tr-TR'));
+const sonSalavat = new Map(); // kullanıcı -> zaman
+function yorumIsle(m) {
+  yayinla(m);
+  if (!salavatMi(m.yorum)) return;
+  const k = m.kullanici || {}; const id = String(k.id || k.ad || '?'); const simdi = Date.now();
+  if (simdi - (sonSalavat.get(id) || 0) < SALAVAT_BEKLEME) return; // aynı kişi art arda yazarsa 3 sn'de bir sayılır
+  sonSalavat.set(id, simdi);
+  if (sonSalavat.size > 5000) sonSalavat.clear();
+  salavatEkle(1, k, 'yorum');
+}
+// bir hediyenin jeton değeri: TikTok'un verdiği elmas, yoksa config.json'daki jeton, yoksa 1
+function hediyeJetonu(h) {
+  if (Number(h.elmas) > 0) return Number(h.elmas);
+  for (const g of Object.values(HEDIYELER)) {
+    if ((g.id && Number(g.id) === Number(h.giftId)) || (h.hediyeAd && [g.isim, g.ad].filter(Boolean).map(sade).includes(sade(h.hediyeAd)))) return Number(g.jeton) || 1;
+  }
+  return 1;
+}
+app.get('/salavat', (req, res) => res.json(salavatDurumu()));
 
 // ---------------------------------------------------------------- günün gül hedefi
 // Gelen her gül (seri gönderimler dahil, adediyle) sayılır. Sayı gul_hedef.json'da tutulur, gün değişince sıfırlanır.
@@ -146,18 +195,21 @@ wss.on('connection', (ws, req) => {
   ws.send(JSON.stringify(durum));
   if (sonOyunDurumu) ws.send(JSON.stringify(sonOyunDurumu));
   ws.send(JSON.stringify(gulDurumu()));
+  ws.send(JSON.stringify(salavatDurumu()));
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
     if (!m) return;
     if (dis && m.type !== 'oyunDurum') return; // internetten gelen bağlantı oyunu yönetemez, sadece durumunu bildirir
     // test yorumları / test hediyeleri / kontrol paneli komutları
-    if (m.type === 'yorum' || m.type === 'komut') yayinla({ ...m, test: true });
+    if (m.type === 'komut') yayinla({ ...m, test: true });
+    else if (m.type === 'yorum') yorumIsle({ ...m, test: true });
     else if (m.type === 'hediye') { // panelden deneme hediyesi: gerçek hediyeyle aynı yoldan geçer
       const k = m.kullanici || {};
       hediyeYayinla({ kullanici: { id: String(k.id || 'test'), ad: String(k.ad || 'Deneme'), kadi: String(k.kadi || ''), avatar: String(k.avatar || '') },
         harf: HEDIYELER[m.harf] ? m.harf : null, giftId: m.giftId ?? HEDIYELER[m.harf]?.id ?? '', hediyeAd: String(m.hediyeAd || ''), adet: m.adet,
         resim: String(m.resim || ''), elmas: Number(m.elmas) || 0, seri: `test|${Math.random()}`, seriBitti: true, test: true });
-    } else if (m.type === 'gulHedefSifirla') { gulSayac = { tarih: bugun(), sayi: 0 }; gulKaydet(); yayinla(gulDurumu()); }
+    } else if (m.type === 'salavatSifirla') { salavat = { tarih: new Date().toLocaleDateString('sv-SE'), sayi: 0, hedef: SALAVAT_HEDEF }; salavatKaydet(); yayinla(salavatDurumu()); }
+    else if (m.type === 'gulHedefSifirla') { gulSayac = { tarih: bugun(), sayi: 0 }; gulKaydet(); yayinla(gulDurumu()); }
     else if (m.type === 'oyunDurum') { sonOyunDurumu = m; yayinla(m); } // oyun ekranından panele
   });
 });
@@ -252,7 +304,9 @@ function hediyeOlayi(d) {
 function hediyeYayinla(h) {
   const harf = h.harf !== undefined ? h.harf : hediyeHarfi(h.giftId, h.hediyeAd);
   const adet = Math.max(1, Math.min(10000, Number(h.adet) || 1));
-  yayinla({ ...h, type: 'hediye', harf, adet });
+  const salavatArtis = adet * hediyeJetonu(h) * SALAVAT_HEDIYE; // hediyeler salavat zincirini büyütür
+  yayinla({ ...h, type: 'hediye', harf, adet, salavat: salavatArtis });
+  salavatEkle(salavatArtis, h.kullanici, 'hediye');
   console.log(`🎁 ${h.kullanici?.ad || 'İzleyici'}: ${h.hediyeAd || 'hediye'} x${adet}${harf ? ' → ' + harf : ''}${h.test ? ' (deneme)' : ''}`);
   if (gulMu(h.giftId, h.hediyeAd) || (harf && HEDIYELER[harf] && gulMu(HEDIYELER[harf].id, HEDIYELER[harf].isim))) {
     const once = gulDurumu().sayi;
@@ -274,7 +328,7 @@ async function baglan() {
   baglanti = c;
   c.on(WebcastEvent.CHAT, (d) => {
     const yorum = String(d.comment || '');
-    yayinla({ type: 'yorum', kullanici: kisi(d), yorum, oy: oyCoz(yorum) });
+    yorumIsle({ type: 'yorum', kullanici: kisi(d), yorum, oy: oyCoz(yorum) });
   });
   c.on(WebcastEvent.GIFT, (d) => {
     try { hediyeOlayi(d); } catch (e) { console.error('Hediye okunamadı:', e?.message || e); }
@@ -409,6 +463,7 @@ server.listen(PORT, () => {
   console.log('Hediyeler      : ' + Object.entries(HEDIYELER).map(([h, g]) => `${h}=${g.ad}`).join('  ') + `  (1 hediye = ${HEDIYE_OY} oy)`);
   console.log(`Ses            : ${SES_ADI}`);
   console.log(`Gül hedefi     : ${gulDurumu().sayi}/${GUL_HEDEF} (bugün)`);
+  console.log(`Salavat        : ${salavatDurumu().sayi}/${salavat.hedef} (bugün; 1 jeton = ${SALAVAT_HEDIYE} salavat)`);
   console.log('');
   if (!kullaniciAdi) console.log('⚠ TikTok kullanıcı adı yok -> yorum oylaması kapalı (test modu).');
   baglan();

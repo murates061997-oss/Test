@@ -58,7 +58,7 @@
   #soru > div { clip-path: polygon(3.5% 0, 96.5% 0, 100% 50%, 96.5% 100%, 3.5% 100%, 0 50%); justify-content: center; text-align: center; padding: 0 70px;
     font-size: 42px; font-weight: 700; line-height: 1.22; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
   #siklar { position: absolute; top: 622px; left: 0; right: 0; height: 270px; }
-  .sik { width: 328px; height: 124px; cursor: pointer; transition: opacity .3s, transform .15s, filter .3s; }
+  .sik { width: 488px; height: 124px; cursor: pointer; transition: opacity .3s, transform .15s, filter .3s; }
   .sik:active { transform: scale(.98); }
   .sik > div { padding: 0 30px 0 34px; position: relative; overflow: hidden; }
   .sik .harf { color: var(--altin); font-weight: 900; font-size: 40px; margin-right: 12px; z-index: 1; text-shadow: 0 0 12px rgba(245,197,66,.5); }
@@ -262,6 +262,35 @@
   #yeniSayac.acik { display: block; }
   #yeniSayac b { display: grid; place-items: center; width: 210px; height: 210px; margin: 18px auto 0; border-radius: 50%; font-size: 120px; color: #1a0e00;
     background: radial-gradient(circle at 35% 30%, #fff3c4, var(--altin) 60%, #b07a12); border: 6px solid #fff6d6; box-shadow: 0 0 60px rgba(245,197,66,.7); animation: zipla 1s ease-in-out infinite; }
+  /* SALAVAT ZİNCİRİ (eski başlığın yerinde) */
+  #salavat { position: absolute; top: 112px; left: 40px; right: 40px; height: 172px; border-radius: 30px; padding: 12px 30px 14px; overflow: hidden;
+    background: linear-gradient(160deg, rgba(30,46,170,.92), rgba(6,12,60,.94)); border: 3px solid var(--altin);
+    box-shadow: 0 0 30px rgba(245,197,66,.35), inset 0 2px 0 rgba(255,255,255,.15); }
+  #salavat::before { content: ''; position: absolute; inset: 0; opacity: .1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffd76a' stroke-width='2'%3E%3Cpath d='M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z'/%3E%3C/g%3E%3C/svg%3E"); }
+  #salavat > * { position: relative; }
+  #salavat .s-ust { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  #salavat .s-baslik { font-size: 40px; font-weight: 900; letter-spacing: 2px; white-space: nowrap;
+    background: linear-gradient(180deg, #fffbe6 0%, #ffe38a 35%, var(--altin) 60%, #c88a14 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 0 #4a2f00); }
+  #salavat .s-say { font-size: 58px; font-weight: 900; color: #fff; line-height: 1; white-space: nowrap; text-shadow: 0 0 18px rgba(245,197,66,.6), 0 3px 0 #2a1800; }
+  #salavat .s-say small { font-size: 30px; color: var(--altin2); }
+  #salavat .s-say.vur { animation: adetVur .5s cubic-bezier(.2,1.8,.4,1); }
+  #salavat .s-cubuk { position: relative; height: 34px; margin-top: 10px; border-radius: 20px; background: rgba(0,0,0,.45); border: 2px solid rgba(245,197,66,.6); overflow: hidden; }
+  #salavat .s-dolu { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 18px; transition: width .8s cubic-bezier(.2,.8,.3,1);
+    background: linear-gradient(90deg, #1fcf5a, #8ff0a8 50%, var(--altin)); box-shadow: 0 0 18px rgba(143,240,168,.7); }
+  #salavat .s-dolu::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); background-size: 250% 100%; animation: parla 2.2s ease-in-out infinite; }
+  #salavat .s-yuzde { position: absolute; inset: 0; display: grid; place-items: center; font-size: 21px; font-weight: 900; color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.8); }
+  #salavat .s-alt { margin-top: 8px; display: flex; justify-content: space-between; gap: 14px; font-size: 22px; font-weight: 700; color: #cfd8ff; white-space: nowrap; }
+  #salavat .s-dua { color: var(--altin2); font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+  #salavat .s-son { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; color: #8ff0a8; font-weight: 800; }
+  #salavat.tamam { animation: ghParla 1s ease-in-out 6; }
+  .s-ucan { position: absolute; z-index: 26; pointer-events: none; font-size: 40px; font-weight: 900; color: #8ff0a8; white-space: nowrap; text-shadow: 0 0 12px rgba(31,207,90,.9), 0 3px 0 #003a12; }
+  .s-ucan.buyuk { font-size: 64px; color: var(--altin); text-shadow: 0 0 20px rgba(245,197,66,.9), 0 4px 0 #4a2f00; }
+  .yk.sal { background: linear-gradient(90deg, rgba(31,207,90,.3), rgba(31,207,90,.04)); }
+  .yk.sal .h { background: linear-gradient(#6ff596, #13a344); color: #002a0c; }
+  #destek .d-salavat { display: inline-block; margin-left: 16px; font-size: 34px; font-weight: 900; color: #8ff0a8; text-shadow: 0 0 14px rgba(31,207,90,.8); vertical-align: middle; }
+  #popup .hsira .sv { color: #8ff0a8; font-size: 22px; }
   #popup .phedef { margin-top: 18px; font-size: 30px; font-weight: 800; color: #ffd6e2; }
   #popup .phedef b { color: var(--altin); }
 </style>
@@ -273,15 +302,15 @@
 
   <div id="durum"><i></i><span>TikTok</span></div>
   <div id="gulHedef"><div class="gh-ust">🌹 GÜNÜN GÜL HEDEFİ</div><div class="gh-guller"></div><div class="gh-say"><b>0</b>/5</div></div>
-  <div id="baslik">
-    <div class="yazi">DİNİ MİLYONER</div>
-    <div class="susler"><i></i>✦ ☪ ✦<i></i></div>
+  <div id="salavat">
+    <div class="s-ust"><div class="s-baslik">🤲 SALAVAT ZİNCİRİ</div><div class="s-say"><span id="salavatSayi">0</span><small> / <span id="salavatHedef">1.000</span></small></div></div>
+    <div class="s-cubuk"><div class="s-dolu"></div><div class="s-yuzde">%0</div></div>
+    <div class="s-alt"><span class="s-dua">Yorumlara <b>"salavat"</b> yaz · 🎁 hediyeler salavatı artırır</span><span class="s-son"></span></div>
   </div>
   <div id="odul">1. Soru • <b>500 ₺</b></div>
 
   <div class="kutu" id="soru"><div>…</div></div>
   <div id="siklar"></div>
-  <div id="hediyeKartlari"></div>
   <div id="bant"></div>
 
   <div id="otoSayac">⏳ SÜRE <b>10</b></div>
@@ -293,7 +322,7 @@
 
   <div id="cagri">
     <div class="ct">💬 Yorumlara yaz: <span>A</span><span>B</span><span>C</span><span>D</span></div>
-    <div class="ct2" id="hediyeCagri">🎁 ya da köşedeki hediyeyi gönder!</div>
+    <div class="ct2" id="hediyeCagri">🤲 Salavat için yorumlara <b>salavat</b> yaz!</div>
     <div class="toplam" id="oyToplam">Henüz oy yok</div>
     <div id="akis"></div>
   </div>
@@ -311,7 +340,7 @@
     <h1>DİNİ MİLYONER</h1>
     <div class="kural">
       <p>💬 İzleyiciler cevabı <b>yorumlara</b> yazar: <b>A, B, C</b> ya da <b>D</b></p>
-      <p id="girisHediye">🎁 Köşelerdeki <b>hediyeler</b> de oy sayılır</p>
+      <p id="girisHediye">🤲 Yorumlara <b>salavat</b> yaz, salavat zincirine katıl</p>
       <p>👆 Sunucu şıkkı seçer ve <b>Kilitle</b>'ye basar</p>
       <p>🏆 12 aşama • 2. ve 7. sorular <b>baraj</b></p>
     </div>
@@ -331,7 +360,7 @@
     <div class="d-govde">
       <div class="d-avatar"><div class="d-halka"></div><div class="foto"></div></div>
       <div class="d-bilgi"><div class="d-ad"></div><div class="d-kadi"></div>
-        <div class="d-hediye"><span class="d-ikon"></span><span class="d-hadi"></span><span class="d-adet">×1</span></div></div>
+        <div class="d-hediye"><span class="d-ikon"></span><span class="d-hadi"></span><span class="d-adet">×1</span></div><span class="d-salavat"></span></div>
     </div>
     <div class="d-tesekkur">🤲 Allah razı olsun, desteğiniz için çok teşekkürler! 🤲</div>
     <div class="d-sure"></div>

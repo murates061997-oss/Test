@@ -2,7 +2,7 @@
 
 Dikey (1080×1920) ekranlı, 4 şıklı dini bilgi yarışması. Süre sınırı yok.
 Sorular **yapay zekâ sesiyle** okunur. Arkada kodla üretilmiş **telifsiz müzik** çalar.
-İzleyiciler yorumlara **A / B / C / D** (ya da 1–4) yazar ya da **hediye gönderir**. Oylar ekranda yüzde olarak görünür. **Cevabı sen seçersin.**
+İzleyiciler yorumlara **A / B / C / D** (ya da 1–4) yazarak oy verir; oylar ekranda yüzde olarak görünür. Hediyeler ve \"salavat\" yorumları üstteki **salavat zincirini** büyütür. **Cevabı sen seçersin.**
 
 ## Sorular: 12 aşama × 50 = 600 soru
 - Yarışma **12 aşamalıdır**: 1.000 ₺'den 1.000.000 ₺'ye. **2. ve 7. sorular barajdır.**
@@ -11,20 +11,14 @@ Sorular **yapay zekâ sesiyle** okunur. Arkada kodla üretilmiş **telifsiz müz
 - Sıfırdan başlatmak istersen sunucu kapalıyken `kullanilan.json` dosyasını sil.
 - Sorular `public/sorular/` klasöründedir (`asama01-04.js`, `asama05-08.js`, `asama09-12.js`). Her satır şöyledir: `["Soru?", "DOĞRU CEVAP", "yanlış", "yanlış", "yanlış"]`. **İlk cevap her zaman doğrudur**, oyun şıkları kendisi karıştırır.
 
-## Hediyeler (köşelerde)
-Şıklar 2×2 dizilir. Her şıkkın yanındaki köşede bir TikTok hediyesi durur:
-
-| Şık | Hediye | Jeton |
-|---|---|---|
-| A (sol üst) | 🌹 Gül (Rose) | 1 |
-| B (sağ üst) | 🎵 TikTok | 1 |
-| C (sol alt) | 🍦 Dondurma (Ice Cream Cone) | 1 |
-| D (sağ alt) | 💗 Parmak Kalp (Finger Heart) | 5 |
-
-- Her hediye o şıkka **+5 oy** ekler. Seri gönderimde her hediye ayrı sayılır.
-- Hediye gelince simge köşeden şıkka uçar ve köşede sayaç (×3 gibi) görünür.
-- Yayın açıkken gerçek TikTok hediye resimleri kendiliğinden gelir. Gelmezse emoji görünür.
-- Hediyeleri veya oy değerini `config.json` → `hediyeler` / `hediyeOyDegeri` ile değiştirebilirsin.
+## 🤲 Salavat zinciri (ekranın üstünde)
+Eski başlığın yerinde **SALAVAT ZİNCİRİ** sayacı vardır. Hediyeler artık şıklara oy eklemez, salavat zincirini büyütür.
+- İzleyici yorumlara **salavat** yazınca (ya da "Allahümme salli", "sallallahu aleyhi ve sellem", "sav", ﷺ, 🤲) **+1** eklenir. Aynı kişinin art arda yazdıkları 3 saniyede bir sayılır.
+- **Hediyeler:** 1 jeton = **10 salavat**. 🌹 Gül +10, 🎵 TikTok +10, 🍦 Dondurma +10, 💗 Parmak Kalp +50. Listede olmayan hediyeler TikTok'taki jeton değerine göre sayılır (ör. 99 jetonluk hediye +990).
+- Hedef **1000** salavattır. Hedef dolunca konfeti çıkar ve toplu dua okunur, ardından sonraki hedef başlar (2000, 3000…).
+- Sayı `salavat.json` dosyasında tutulur, **gün değişince sıfırlanır**. Panelden **↺ Salavatı Sıfırla** ile elle de sıfırlanabilir.
+- Ayarlar (`config.json`): `salavatHedefi` (1000), `salavatHediye` (1 jetonun kaç salavat sayılacağı, 10), `salavatYorumBekleme` (saniye, 3).
+- Yarışmaya oy vermek için izleyiciler yine yorumlara **A / B / C / D** yazar.
 
 ## 🎁 Otomatik hediye bildirimi — DEĞERLİ DESTEKÇİMİZ
 Yayında biri **herhangi bir hediye** gönderdiğinde oyun ekranında altın renkli, parıltılı bir teşekkür kartı açılır:
@@ -121,7 +115,6 @@ OBS Tarayıcı kaynağı: 1080×1920, `http://localhost:3002/?temiz=1`. `temiz=1
 - `kullaniciAdi`: TikTok kullanıcı adı
 - `sesAdi`: okuyucu ses. Varsayılan `tr-TR-AhmetNeural` (erkek); kadın ses için `tr-TR-EmelNeural`.
 - `sesHizi`: okuma hızı, örn. `"-5%"` ya da `"+5%"`
-- `hediyeOyDegeri`: bir hediyenin kaç oy sayılacağı (varsayılan 5)
 - `gulHedefi`: günün gül hedefi (varsayılan 5)
 - `hediyeler`: A/B/C/D hediyeleri. `id` ya da `isim` (TikTok'taki İngilizce adı) tutarsa sayılır.
 - `signApiKey`: bağlantı sorunu olursa eulerstream.com'dan alınan ücretsiz anahtar

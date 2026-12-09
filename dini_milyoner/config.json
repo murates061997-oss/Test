@@ -6,6 +6,9 @@
   "sesHizi": "-2%",
   "hediyeOyDegeri": 5,
   "gulHedefi": 5,
+  "salavatHedefi": 1000,
+  "salavatHediye": 10,
+  "salavatYorumBekleme": 3,
   "hediyeler": {
     "A": { "ad": "Gül", "isim": "Rose", "id": 5655, "emoji": "🌹", "jeton": 1 },
     "B": { "ad": "TikTok", "isim": "TikTok", "id": 5269, "emoji": "🎵", "jeton": 1 },
